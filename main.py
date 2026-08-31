@@ -17,7 +17,7 @@ import requests
 # ==============================================================================
 TOTAL_CAPITAL = 50000.0
 MAX_SLOTS = 2
-CAPITAL_PER_SLOT = TOTAL_CAPITAL / MAX_SLOTS  # 925,000 per slot
+CAPITAL_PER_SLOT = TOTAL_CAPITAL / MAX_SLOTS  # ₹25,000 per slot
 ST_PERIOD = 10
 ST_MULTIPLIER = 3.0
 LOOKBACK_ROC = 63  # 3-Month (~63 trading days)
@@ -245,31 +245,31 @@ save_portfolio_state(state)
 # EMAIL DISPATCHER
 # ==============================================================================
 if ENABLE_EMAIL and SENDER_EMAIL and SENDER_PASSWORD:
-    subject = f"\U0001F4CA Nifty 500 Daily Briefing - {today_str} | Value: \u20B9{state['total_portfolio_value']:,.2f}"
+    subject = f"📊 Nifty 500 Daily Briefing - {today_str} | Value: ₹{state['total_portfolio_value']:,.2f}"
     
     html = f"""
     <html>
     <body style="font-family: Arial, sans-serif;">
-        <h2>\U0001F4C8 Swing Momentum Paper Trading (2 Slots)</h2>
-        <p><b>Portfolio Value:</b> \u20B9{state['total_portfolio_value']:,.2f} | <b>Cash:</b> \u20B9{state['cash']:,.2f}</p>
+        <h2>📈 Swing Momentum Paper Trading (2 Slots)</h2>
+        <p><b>Portfolio Value:</b> ₹{state['total_portfolio_value']:,.2f} | <b>Cash:</b> ₹{state['cash']:,.2f}</p>
     """
     
     if state["pending_orders"]:
-        html += "<h3>\U0001F514 Actionable Orders for Tomorrow Open</h3><ul>"
+        html += "<h3>🔔 Actionable Orders for Tomorrow Open</h3><ul>"
         for o in state["pending_orders"]:
-            html += f"<li>Buy <b>{o['ticker']}</b> (~\u20B9{o['est_price']}, Qty: {o['shares']}, Trailing SL: \u20B9{o['supertrend_sl']})</li>"
+            html += f"<li>Buy <b>{o['ticker']}</b> (~₹{o['est_price']}, Qty: {o['shares']}, Trailing SL: ₹{o['supertrend_sl']})</li>"
         html += "</ul>"
     
-    html += "<h3>\U0001F4BC Active Positions</h3>"
+    html += "<h3>💼 Active Positions</h3>"
     if state["active_positions"]:
         html += "<ul>"
         for t, p in state["active_positions"].items():
-            html += f"<li><b>{t.replace('.NS','')}</b>: Entry \u20B9{p['entry_price']} | Current \u20B9{p.get('current_price')} | Stop Loss \u20B9{p['last_st_sl']}</li>"
+            html += f"<li><b>{t.replace('.NS','')}</b>: Entry ₹{p['entry_price']} | Current ₹{p.get('current_price')} | Stop Loss ₹{p['last_st_sl']}</li>"
         html += "</ul>"
     else:
         html += "<p><i>No active positions. 100% Cash.</i></p>"
         
-    html += "<h3>\U0001F3C6 Top 3 Momentum Candidates</h3>"
+    html += "<h3>🏆 Top 3 Momentum Candidates</h3>"
     html += df_screen.head(3)[["ticker", "ltp", "roc_3m", "supertrend_sl"]].to_html(index=False)
     html += "</body></html>"
 
