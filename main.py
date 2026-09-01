@@ -24,7 +24,7 @@ LOOKBACK_ROC = 63
 
 STATE_FILE = "paper_portfolio.json"
 
-ENABLE_EMAIL = False  # Set to True when ready
+ENABLE_EMAIL = True # Set to True when ready
 SMTP_SERVER = "smtp.gmail.com"
 SMTP_PORT = 465
 SENDER_EMAIL = os.environ.get("EMAIL_USER", "")
