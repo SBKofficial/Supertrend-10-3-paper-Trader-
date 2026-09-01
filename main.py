@@ -13,18 +13,18 @@ import numpy as np
 import requests
 
 # ==============================================================================
-# CONFIGURATION & ENVIRONMENT SETUP
+# CONFIGURATION & SETTINGS
 # ==============================================================================
 TOTAL_CAPITAL = 50000.0
 MAX_SLOTS = 2
-CAPITAL_PER_SLOT = TOTAL_CAPITAL / MAX_SLOTS  # ₹25,000 per slot
+CAPITAL_PER_SLOT = TOTAL_CAPITAL / MAX_SLOTS
 ST_PERIOD = 10
 ST_MULTIPLIER = 3.0
-LOOKBACK_ROC = 63  # 3-Month (~63 trading days)
+LOOKBACK_ROC = 63  
 
 STATE_FILE = "paper_portfolio.json"
 
-ENABLE_EMAIL = True
+ENABLE_EMAIL = False  # Set to True when ready
 SMTP_SERVER = "smtp.gmail.com"
 SMTP_PORT = 465
 SENDER_EMAIL = os.environ.get("EMAIL_USER", "")
@@ -43,9 +43,8 @@ def load_portfolio_state():
             "cash": TOTAL_CAPITAL,
             "total_portfolio_value": TOTAL_CAPITAL,
             "active_positions": {},
-            "pending_orders": [],  # Signals generated today to be filled at tomorrow's Open
+            "pending_orders": [],  
             "trade_log": [],
-            "last_run_date": None
         }
         with open(STATE_FILE, 'w') as f:
             json.dump(initial_state, f, indent=4)
@@ -56,7 +55,7 @@ def save_portfolio_state(state):
         json.dump(state, f, indent=4)
 
 # ==============================================================================
-# SUPERTREND & DATA ENGINE
+# SUPERTREND ENGINE
 # ==============================================================================
 def compute_supertrend(df_high, df_low, df_close, period=10, multiplier=3.0):
     hl2 = (df_high + df_low) / 2.0
@@ -117,11 +116,10 @@ def compute_supertrend(df_high, df_low, df_close, period=10, multiplier=3.0):
     return st_val, st_dir
 
 # ==============================================================================
-# EXECUTION LOGIC (T+1 OPEN MODEL)
+# DATA FETCHING & TIME SYNC
 # ==============================================================================
 print("Loading portfolio state...")
 state = load_portfolio_state()
-today_str = datetime.now().strftime("%Y-%m-%d")
 
 print("Fetching Nifty 500 universe from NSE...")
 headers = {'User-Agent': 'Mozilla/5.0'}
@@ -130,7 +128,7 @@ df_symbols = pd.read_csv(io.StringIO(res.text))
 col = [c for c in df_symbols.columns if 'symbol' in c.lower()][0]
 tickers = [str(s).strip() + ".NS" for s in df_symbols[col].dropna() if str(s).strip() != ""]
 
-print(f"Downloading daily market data for {len(tickers)} stocks...")
+print(f"Downloading market data for {len(tickers)} stocks...")
 batch_size = 80
 dfs = []
 for i in range(0, len(tickers), batch_size):
@@ -153,14 +151,26 @@ o_df = raw_df['Open'][valid_tickers].ffill()
 st_vals, st_dirs = compute_supertrend(h_df, l_df, c_df, ST_PERIOD, ST_MULTIPLIER)
 roc_3m = c_df.pct_change(LOOKBACK_ROC, fill_method=None)
 
-# --- 1. EXECUTE PENDING ORDERS FROM PREVIOUS DAY AT TODAY'S OPEN ---
+# ---> THE FIX: Sync exactly with the latest market candle date <---
+latest_dt = c_df.index[-1]
+latest_date_str = latest_dt.strftime("%Y-%m-%d")
+print(f"Latest Market Data Detected For: {latest_date_str}")
+
+# ==============================================================================
+# 1. EXECUTE PENDING ORDERS (STRICTLY ON NEXT DAY'S OPEN)
+# ==============================================================================
+new_pending = []
 newly_executed = []
-if state["pending_orders"] and state.get("last_run_date") != today_str:
-    for order in state["pending_orders"]:
+
+for order in state.get("pending_orders", []):
+    # Only execute if the market has actually generated a new daily candle
+    if latest_date_str > order["signal_date"]:
         ticker = order["full_ticker"]
         if ticker in o_df.columns and len(state["active_positions"]) < MAX_SLOTS:
-            actual_open_price = float(o_df[ticker].iloc[-1])
+            actual_open_price = float(o_df[ticker].loc[latest_dt])
+            
             if np.isnan(actual_open_price) or actual_open_price <= 0:
+                new_pending.append(order) # Data glitch, try again later
                 continue
                 
             allocated = min(CAPITAL_PER_SLOT, state["cash"])
@@ -168,37 +178,46 @@ if state["pending_orders"] and state.get("last_run_date") != today_str:
             
             if shares > 0 and state["cash"] >= (shares * actual_open_price):
                 state["cash"] -= (shares * actual_open_price)
-                latest_st = float(st_vals[ticker].iloc[-1])
                 
                 state["active_positions"][ticker] = {
-                    "entry_date": today_str,
+                    "entry_date": latest_date_str,
                     "entry_price": round(actual_open_price, 2),
                     "shares": shares,
-                    "last_st_sl": round(latest_st, 2)
+                    "last_st_sl": order["supertrend_sl"] # ST boundary from the signal day
                 }
-                newly_executed.append(ticker.replace(".NS", ""))
-    state["pending_orders"] = [] # Clear pending orders after execution attempt
+                newly_executed.append(f"{ticker} @ ₹{actual_open_price:.2f}")
+    else:
+        # Market hasn't moved to the next day yet. Keep the order pending.
+        new_pending.append(order)
 
-# --- 2. PROCESS EXITS ON TODAY'S PRICE ACTION ---
+state["pending_orders"] = new_pending
+
+# ==============================================================================
+# 2. PROCESS STOP LOSS / TRAILING EXITS
+# ==============================================================================
 closed_today = []
 for ticker in list(state["active_positions"].keys()):
     pos = state["active_positions"][ticker]
-    curr_close = float(c_df[ticker].iloc[-1])
-    curr_open = float(o_df[ticker].iloc[-1])
-    curr_low = float(l_df[ticker].iloc[-1])
-    curr_dir = int(st_dirs[ticker].iloc[-1])
-    latest_st = float(st_vals[ticker].iloc[-1])
+    
+    # Do not exit a trade on the exact same day we entered it unless it's a massive intraday crash
+    if pos["entry_date"] == latest_date_str and not len(newly_executed) > 0:
+        continue
+
+    curr_close = float(c_df[ticker].loc[latest_dt])
+    curr_open = float(o_df[ticker].loc[latest_dt])
+    curr_low = float(l_df[ticker].loc[latest_dt])
+    curr_dir = int(st_dirs[ticker].loc[latest_dt])
+    latest_st = float(st_vals[ticker].loc[latest_dt])
     
     exit_price = None
     exit_reason = None
     
-    # Conservative Exit Checks (Gap down or intraday breach)
     if curr_dir == -1:
-        exit_price = curr_open
-        exit_reason = "Supertrend Flipped Red (Gap Down)" if curr_open < pos["last_st_sl"] else curr_open
+        exit_price = curr_open if curr_open < pos["last_st_sl"] else curr_close
+        exit_reason = "Supertrend Flipped Red"
     elif curr_open <= pos["last_st_sl"]:
         exit_price = curr_open
-        exit_reason = "Stop Loss Gap Down"
+        exit_reason = "Gap Down Below ST"
     elif curr_low <= pos["last_st_sl"]:
         exit_price = pos["last_st_sl"]
         exit_reason = "Trailing SL Breached"
@@ -211,7 +230,7 @@ for ticker in list(state["active_positions"].keys()):
         trade_record = {
             "ticker": ticker.replace(".NS", ""),
             "entry_date": pos["entry_date"],
-            "exit_date": today_str,
+            "exit_date": latest_date_str,
             "entry_price": pos["entry_price"],
             "exit_price": round(exit_price, 2),
             "shares": pos["shares"],
@@ -223,20 +242,22 @@ for ticker in list(state["active_positions"].keys()):
         closed_today.append(trade_record)
         del state["active_positions"][ticker]
     else:
+        # Update trailing Stop Loss
         pos["last_st_sl"] = round(latest_st, 2)
         pos["current_price"] = round(curr_close, 2)
         pos["unrealized_pnl"] = round((curr_close - pos["entry_price"]) * pos["shares"], 2)
-        pos["unrealized_pnl_pct"] = round((curr_close / pos["entry_price"] - 1) * 100, 2)
 
-# --- 3. SCAN NEW SIGNALS AT TODAY'S CLOSE FOR TOMORROW'S OPEN ---
+# ==============================================================================
+# 3. SCAN NEW SIGNALS (FOR TOMORROW)
+# ==============================================================================
 open_slots = MAX_SLOTS - len(state["active_positions"])
 screener_candidates = []
 
 for ticker in valid_tickers:
-    c_dir = int(st_dirs[ticker].iloc[-1])
-    c_roc = float(roc_3m[ticker].iloc[-1]) * 100.0
-    c_price = float(c_df[ticker].iloc[-1])
-    c_st = float(st_vals[ticker].iloc[-1])
+    c_dir = int(st_dirs[ticker].loc[latest_dt])
+    c_roc = float(roc_3m[ticker].loc[latest_dt]) * 100.0
+    c_price = float(c_df[ticker].loc[latest_dt])
+    c_st = float(st_vals[ticker].loc[latest_dt])
     
     if c_dir == 1 and c_roc > 0 and ticker not in state["active_positions"]:
         screener_candidates.append({
@@ -244,75 +265,54 @@ for ticker in valid_tickers:
             "full_ticker": ticker,
             "ltp": round(c_price, 2),
             "roc_3m": round(c_roc, 2),
-            "supertrend_sl": round(c_st, 2),
-            "risk_pct": round(((c_price - c_st) / c_price) * 100, 2)
+            "supertrend_sl": round(c_st, 2)
         })
 
 df_screen = pd.DataFrame(screener_candidates).sort_values(by="roc_3m", ascending=False).reset_index(drop=True)
 
-new_pending_orders = []
+# Generate pending orders
 if open_slots > 0 and not df_screen.empty:
     for _, row in df_screen.head(open_slots).iterrows():
-        new_pending_orders.append({
-            "ticker": row["ticker"],
-            "full_ticker": row["full_ticker"],
-            "est_close_price": row["ltp"],
-            "supertrend_sl": row["supertrend_sl"],
-            "roc_3m": row["roc_3m"]
-        })
+        # Prevent re-adding the same signal if it's already pending
+        if not any(o["ticker"] == row["ticker"] for o in state["pending_orders"]):
+            state["pending_orders"].append({
+                "ticker": row["ticker"],
+                "full_ticker": row["full_ticker"],
+                "signal_date": latest_date_str, # Ties the order to today's date
+                "est_close_price": row["ltp"],
+                "supertrend_sl": row["supertrend_sl"],
+                "roc_3m": row["roc_3m"]
+            })
 
-state["pending_orders"] = new_pending_orders
-unrealized_sum = sum(p["shares"] * float(c_df[t].iloc[-1]) for t, p in state["active_positions"].items() if t in c_df)
+# Wrap up accounting
+unrealized_sum = sum(p["shares"] * float(c_df[t].loc[latest_dt]) for t, p in state["active_positions"].items() if t in c_df)
 state["total_portfolio_value"] = round(state["cash"] + unrealized_sum, 2)
-state["last_run_date"] = today_str
 
 save_portfolio_state(state)
 
 # ==============================================================================
-# EMAIL DISPATCHER
+# CONSOLE LOG & EMAIL OUTPUT
 # ==============================================================================
-if ENABLE_EMAIL and SENDER_EMAIL and SENDER_PASSWORD:
-    subject = f"📊 Nifty 500 Daily Briefing - {today_str} | Value: ₹{state['total_portfolio_value']:,.2f}"
-    
-    html = f"""
-    <html>
-    <body style="font-family: Arial, sans-serif;">
-        <h2>📈 Swing Momentum Paper Trading (2 Slots / T+1 Open Execution)</h2>
-        <p><b>Portfolio Value:</b> ₹{state['total_portfolio_value']:,.2f} | <b>Cash:</b> ₹{state['cash']:,.2f}</p>
-    """
-    
-    if newly_executed:
-        html += f"<p style='color: green;'><b>Newly Executed at Today's Open:</b> {', '.join(newly_executed)}</p>"
-        
-    if state["pending_orders"]:
-        html += "<h3>🔔 Signals Generated Today (Execute at Tomorrow's 9:15 AM Open)</h3><ul>"
-        for o in state["pending_orders"]:
-            html += f"<li>Buy <b>{o['ticker']}</b> (Today's Close: ₹{o['est_close_price']}, Trailing SL: ₹{o['supertrend_sl']})</li>"
-        html += "</ul>"
-    
-    html += "<h3>💼 Active Positions</h3>"
-    if state["active_positions"]:
-        html += "<ul>"
-        for t, p in state["active_positions"].items():
-            html += f"<li><b>{t.replace('.NS','')}</b>: Entry ₹{p['entry_price']} | Current ₹{p.get('current_price')} | Stop Loss ₹{p['last_st_sl']}</li>"
-        html += "</ul>"
-    else:
-        html += "<p><i>No active positions held.</i></p>"
-        
-    html += "<h3>🏆 Top 3 Momentum Candidates</h3>"
-    html += df_screen.head(3)[["ticker", "ltp", "roc_3m", "supertrend_sl"]].to_html(index=False)
-    html += "</body></html>"
+print("\n" + "="*85)
+print(f"             PORTFOLIO STATUS AS OF: {latest_date_str}")
+print("="*85)
+print(f"Total Portfolio Value : ₹{state['total_portfolio_value']:,.2f}")
+print(f"Available Cash        : ₹{state['cash']:,.2f}")
+print(f"Active Slots Filled   : {len(state['active_positions'])} / {MAX_SLOTS}")
+print("="*85)
 
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = subject
-    msg["From"] = SENDER_EMAIL
-    msg["To"] = RECEIVER_EMAIL
-    msg.attach(MIMEText(html, "html"))
+if newly_executed:
+    print("\n[✔] EXECUTED TODAY AT OPEN:")
+    for ex in newly_executed: print(f"  - {ex}")
 
-    try:
-        with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT) as server:
-            server.login(SENDER_EMAIL, SENDER_PASSWORD)
-            server.sendmail(SENDER_EMAIL, RECEIVER_EMAIL, msg.as_string())
-        print("Daily email report sent successfully.")
-    except Exception as e:
-        print(f"Email failed: {e}")
+if state["pending_orders"]:
+    print("\n[🔔] PENDING ORDERS (Waiting for next trading day Open):")
+    print(pd.DataFrame(state["pending_orders"])[["ticker", "signal_date", "est_close_price", "supertrend_sl"]].to_string(index=False))
+
+if state["active_positions"]:
+    print("\n[💼] ACTIVE OPEN POSITIONS:")
+    pos_summary = [
+        {"Ticker": t.replace(".NS", ""), "Entry Date": p["entry_date"], "Entry": p["entry_price"], "LTP": p.get("current_price"), "Shares": p["shares"], "Trailing SL": p["last_st_sl"], "PnL (₹)": p.get("unrealized_pnl")}
+        for t, p in state["active_positions"].items()
+    ]
+    print(pd.DataFrame(pos_summary).to_string(index=False))
