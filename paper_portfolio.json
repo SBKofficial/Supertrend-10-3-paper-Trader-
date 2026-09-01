@@ -2,24 +2,7 @@
     "cash": 50000.0,
     "total_portfolio_value": 50000.0,
     "active_positions": {},
-    "pending_orders": [
-        {
-            "ticker": "JYOTICNC",
-            "est_price": 1039.4,
-            "shares": 24,
-            "est_cost": 24945.6,
-            "supertrend_sl": 911.76,
-            "roc_3m": 75.37
-        },
-        {
-            "ticker": "KALYANKJIL",
-            "est_price": 615.8,
-            "shares": 40,
-            "est_cost": 24632.0,
-            "supertrend_sl": 576.68,
-            "roc_3m": 74.45
-        }
-    ],
+    "pending_orders": [],
     "trade_log": [],
-    "last_run_date": "2026-08-31"
+    "last_run_date": null
 }
