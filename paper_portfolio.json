@@ -2,7 +2,24 @@
     "cash": 50000.0,
     "total_portfolio_value": 50000.0,
     "active_positions": {},
-    "pending_orders": [],
+    "pending_orders": [
+        {
+            "ticker": "WELCORP",
+            "full_ticker": "WELCORP.NS",
+            "signal_date": "2026-09-01",
+            "est_close_price": 2442.0,
+            "supertrend_sl": 2086.71,
+            "roc_3m": 74.67
+        },
+        {
+            "ticker": "ATHERENERG",
+            "full_ticker": "ATHERENERG.NS",
+            "signal_date": "2026-09-01",
+            "est_close_price": 1725.0,
+            "supertrend_sl": 1521.7,
+            "roc_3m": 74.57
+        }
+    ],
     "trade_log": [],
     "last_run_date": null
 }
