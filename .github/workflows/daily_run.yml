@@ -1,36 +1,31 @@
-name: Automated Nifty 500 Paper Trader
+name: Daily Supertrend Scanner
 
 on:
   schedule:
-    # Runs Monday to Friday at 10:30 AM UTC (4:00 PM IST)
-    - cron: '30 10 * * 1-5'
+    # Runs at 11:30 AM UTC (5:00 PM IST) every Monday through Friday
+    - cron: '30 11 * * 1-5'
   workflow_dispatch: 
 
 jobs:
-  run-bot:
+  run-scanner:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
+    - name: Checkout Repository
+      uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
 
-      - name: Install Dependencies
-        run: pip install yfinance pandas numpy requests
+    - name: Install Python Dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install yfinance pandas pandas-ta
 
-      - name: Run Paper Trading Bot
-        env:
-          EMAIL_USER: ${{ secrets.EMAIL_USER }}
-          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
-        run: python main.py
-
-      - name: Commit State Persistence
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add paper_portfolio.json
-          git commit -m "Auto-update paper portfolio state [skip ci]" || echo "No changes"
-          git push
+    - name: Execute Scanner and Send Email
+      env:
+        EMAIL_USER: ${{ secrets.EMAIL_USER }}
+        EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+      run: python scanner.py
