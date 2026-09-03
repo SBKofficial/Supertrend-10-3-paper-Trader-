@@ -1,10 +1,16 @@
 {
-    "liquid_cash": 50000.0,
-    "positions": [],
-    "pending_buys": [
-        "COALINDIA.NS"
+    "liquid_cash": 40302.904109589035,
+    "positions": [
+        {
+            "ticker": "COALINDIA.NS",
+            "buy_price": 422.0,
+            "shares": 23,
+            "invested": 9706.0,
+            "buy_date": "2026-09-03"
+        }
     ],
+    "pending_buys": [],
     "pending_sells": [],
     "history": [],
-    "last_run_date": null
+    "last_run_date": "2026-09-03"
 }
