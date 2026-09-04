@@ -185,12 +185,16 @@ def send_email(report):
     
     sender = os.environ.get("EMAIL_USER")
     password = os.environ.get("EMAIL_PASS")
-    if not sender or not password: return
+    receivers_str = os.environ.get("EMAIL_RECEIVERS")
+    
+    if not sender or not password or not receivers_str: 
+        print("Email credentials or receivers not found in environment variables.")
+        return
 
     msg = MIMEMultipart()
     msg['Subject'] = f"Algo Paper Trader - ₹{report['total_value']:,.2f} ({datetime.now().strftime('%d %b')})"
     msg['From'] = sender
-    msg['To'] = sender
+    msg['To'] = receivers_str
 
     body = f"""
     <h2>Daily Portfolio Overview</h2>
@@ -214,9 +218,14 @@ def send_email(report):
     """
 
     msg.attach(MIMEText(body, 'html'))
+    
+    # Safely convert comma-separated string into a list for SMTP delivery
+    receiver_list = [r.strip() for r in receivers_str.split(',')]
+
     with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
         server.login(sender, password)
-        server.send_message(msg)
+        server.send_message(msg, from_addr=sender, to_addrs=receiver_list)
+
 
 if __name__ == "__main__":
     report = run_engine()
