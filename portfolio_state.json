@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 30342.503480180923,
+    "liquid_cash": 10902.65693970479,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -14,13 +14,26 @@
             "shares": 18,
             "invested": 9996.299560546875,
             "buy_date": "2026-09-08"
+        },
+        {
+            "ticker": "GVT&D.NS",
+            "buy_price": 4774.0,
+            "shares": 2,
+            "invested": 9548.0,
+            "buy_date": "2026-09-09"
+        },
+        {
+            "ticker": "GRANULES.NS",
+            "buy_price": 899.75,
+            "shares": 11,
+            "invested": 9897.25,
+            "buy_date": "2026-09-09"
         }
     ],
     "pending_buys": [
-        "GVT&D.NS",
-        "GRANULES.NS"
+        "ADANIPORTS.NS"
     ],
     "pending_sells": [],
     "history": [],
-    "last_run_date": "2026-09-08"
+    "last_run_date": "2026-09-09"
 }
