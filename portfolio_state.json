@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2005.0983866785336,
+    "liquid_cash": 2005.4554589939694,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -42,5 +42,5 @@
     ],
     "pending_sells": [],
     "history": [],
-    "last_run_date": "2026-09-09"
+    "last_run_date": "2026-09-10"
 }
