@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 10902.65693970479,
+    "liquid_cash": 2005.0983866785336,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -28,12 +28,19 @@
             "shares": 11,
             "invested": 9897.25,
             "buy_date": "2026-09-09"
+        },
+        {
+            "ticker": "ADANIPORTS.NS",
+            "buy_price": 1779.9000244140625,
+            "shares": 5,
+            "invested": 8899.500122070312,
+            "buy_date": "2026-09-10"
         }
     ],
     "pending_buys": [
-        "ADANIPORTS.NS"
+        "ABSLAMC.NS"
     ],
     "pending_sells": [],
     "history": [],
-    "last_run_date": "2026-09-09"
+    "last_run_date": "2026-09-10"
 }
