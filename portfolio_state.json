@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2005.4554589939694,
+    "liquid_cash": 2005.8125948976256,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -38,9 +38,9 @@
         }
     ],
     "pending_buys": [
-        "ABSLAMC.NS"
+        "YESBANK.NS"
     ],
     "pending_sells": [],
     "history": [],
-    "last_run_date": "2026-09-10"
+    "last_run_date": "2026-09-11"
 }
