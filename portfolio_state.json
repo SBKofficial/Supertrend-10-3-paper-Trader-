@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2006.5270575148975,
+    "liquid_cash": 2006.8843842511671,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -38,9 +38,11 @@
         }
     ],
     "pending_buys": [
-        "YESBANK.NS"
+        "FSL.NS",
+        "TATACHEM.NS",
+        "TATAINVEST.NS"
     ],
     "pending_sells": [],
     "history": [],
-    "last_run_date": "2026-09-14"
+    "last_run_date": "2026-09-15"
 }
