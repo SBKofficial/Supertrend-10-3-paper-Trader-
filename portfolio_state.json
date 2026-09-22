@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2008.3143276448593,
+    "liquid_cash": 2008.6719726621109,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -38,10 +38,9 @@
         }
     ],
     "pending_buys": [
-        "MANKIND.NS",
-        "MAXHEALTH.NS"
+        "PAGEIND.NS"
     ],
     "pending_sells": [],
     "history": [],
-    "last_run_date": "2026-09-21"
+    "last_run_date": "2026-09-22"
 }
