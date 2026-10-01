@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 11136.819180657045,
+    "liquid_cash": 1788.802449826202,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -28,12 +28,19 @@
             "shares": 5,
             "invested": 8899.500122070312,
             "buy_date": "2026-09-10"
+        },
+        {
+            "ticker": "KSB.NS",
+            "buy_price": 850.0,
+            "shares": 11,
+            "invested": 9350.0,
+            "buy_date": "2026-10-01"
         }
     ],
-    "pending_buys": [
-        "KSB.NS"
+    "pending_buys": [],
+    "pending_sells": [
+        "GRANULES.NS"
     ],
-    "pending_sells": [],
     "history": [
         {
             "ticker": "ZYDUSWELL.NS",
@@ -41,5 +48,5 @@
             "date": "2026-09-30"
         }
     ],
-    "last_run_date": "2026-09-30"
+    "last_run_date": "2026-10-01"
 }
