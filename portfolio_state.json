@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 1788.802449826202,
+    "liquid_cash": 11047.821137964474,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -13,13 +13,6 @@
             "buy_price": 4774.0,
             "shares": 2,
             "invested": 9548.0,
-            "buy_date": "2026-09-09"
-        },
-        {
-            "ticker": "GRANULES.NS",
-            "buy_price": 899.75,
-            "shares": 11,
-            "invested": 9897.25,
             "buy_date": "2026-09-09"
         },
         {
@@ -38,15 +31,18 @@
         }
     ],
     "pending_buys": [],
-    "pending_sells": [
-        "GRANULES.NS"
-    ],
+    "pending_sells": [],
     "history": [
         {
             "ticker": "ZYDUSWELL.NS",
             "profit": -870.299560546875,
             "date": "2026-09-30"
+        },
+        {
+            "ticker": "GRANULES.NS",
+            "profit": -638.5498657226562,
+            "date": "2026-10-02"
         }
     ],
-    "last_run_date": "2026-10-01"
+    "last_run_date": "2026-10-02"
 }
