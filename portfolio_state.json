@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2696.7563287322773,
+    "liquid_cash": 2697.2365730099964,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -37,9 +37,7 @@
             "buy_date": "2026-10-07"
         }
     ],
-    "pending_buys": [
-        "DEEPAKFERT.NS"
-    ],
+    "pending_buys": [],
     "pending_sells": [],
     "history": [
         {
@@ -53,5 +51,5 @@
             "date": "2026-10-02"
         }
     ],
-    "last_run_date": "2026-10-07"
+    "last_run_date": "2026-10-08"
 }
