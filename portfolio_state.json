@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2698.6778190417986,
+    "liquid_cash": 2699.1584055027233,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -38,10 +38,8 @@
         }
     ],
     "pending_buys": [
-        "KARURVYSYA.NS",
-        "MPHASIS.NS",
-        "PNBHOUSING.NS",
-        "TARIL.NS"
+        "CCL.NS",
+        "IDBI.NS"
     ],
     "pending_sells": [],
     "history": [
@@ -56,5 +54,5 @@
             "date": "2026-10-02"
         }
     ],
-    "last_run_date": "2026-10-13"
+    "last_run_date": "2026-10-14"
 }
