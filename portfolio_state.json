@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2699.1584055027233,
+    "liquid_cash": 2699.639077547539,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -38,10 +38,13 @@
         }
     ],
     "pending_buys": [
-        "CCL.NS",
-        "IDBI.NS"
+        "AXISBANK.NS",
+        "BSE.NS",
+        "TECHM.NS"
     ],
-    "pending_sells": [],
+    "pending_sells": [
+        "KSB.NS"
+    ],
     "history": [
         {
             "ticker": "ZYDUSWELL.NS",
@@ -54,5 +57,5 @@
             "date": "2026-10-02"
         }
     ],
-    "last_run_date": "2026-10-14"
+    "last_run_date": "2026-10-15"
 }
