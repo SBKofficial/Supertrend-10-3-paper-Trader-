@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 2119.219566636799,
+    "liquid_cash": 4272.096961902091,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -23,26 +23,25 @@
             "buy_date": "2026-09-10"
         },
         {
-            "ticker": "RRKABEL.NS",
-            "buy_price": 2785.0,
-            "shares": 3,
-            "invested": 8355.0,
-            "buy_date": "2026-10-07"
-        },
-        {
             "ticker": "AXISBANK.NS",
             "buy_price": 1290.0,
             "shares": 7,
             "invested": 9030.0,
             "buy_date": "2026-10-16"
+        },
+        {
+            "ticker": "HAL.NS",
+            "buy_price": 4980.0,
+            "shares": 1,
+            "invested": 4980.0,
+            "buy_date": "2026-10-19"
         }
     ],
     "pending_buys": [
-        "HAL.NS"
+        "FEDERALBNK.NS",
+        "PNB.NS"
     ],
-    "pending_sells": [
-        "RRKABEL.NS"
-    ],
+    "pending_sells": [],
     "history": [
         {
             "ticker": "ZYDUSWELL.NS",
@@ -58,7 +57,12 @@
             "ticker": "KSB.NS",
             "profit": -900.9002685546875,
             "date": "2026-10-16"
+        },
+        {
+            "ticker": "RRKABEL.NS",
+            "profit": -1222.5,
+            "date": "2026-10-19"
         }
     ],
-    "last_run_date": "2026-10-16"
+    "last_run_date": "2026-10-19"
 }
