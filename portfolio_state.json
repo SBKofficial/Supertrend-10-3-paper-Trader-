@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 4273.618666165193,
+    "liquid_cash": 4274.379721544098,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -37,7 +37,10 @@
             "buy_date": "2026-10-19"
         }
     ],
-    "pending_buys": [],
+    "pending_buys": [
+        "CRISIL.NS",
+        "IGIL.NS"
+    ],
     "pending_sells": [],
     "history": [
         {
@@ -61,5 +64,5 @@
             "date": "2026-10-19"
         }
     ],
-    "last_run_date": "2026-10-21"
+    "last_run_date": "2026-10-22"
 }
