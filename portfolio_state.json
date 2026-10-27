@@ -1,5 +1,5 @@
 {
-    "liquid_cash": 4275.902238917275,
+    "liquid_cash": 4276.663700959822,
     "positions": [
         {
             "ticker": "COALINDIA.NS",
@@ -37,7 +37,10 @@
             "buy_date": "2026-10-19"
         }
     ],
-    "pending_buys": [],
+    "pending_buys": [
+        "ACUTAAS.NS",
+        "SONACOMS.NS"
+    ],
     "pending_sells": [],
     "history": [
         {
@@ -61,5 +64,5 @@
             "date": "2026-10-19"
         }
     ],
-    "last_run_date": "2026-10-26"
+    "last_run_date": "2026-10-27"
 }
