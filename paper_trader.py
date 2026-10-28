@@ -59,7 +59,7 @@ def calculate_indicators(df):
   df["DX"] = (
       100
       * abs(df["+DI14"] - df["-DI14"])
-      / (df["+DI14"] + df["-DI14"]).replace(0, 1)
+      / (df["+DI14"] + df["+DI14"]).replace(0, 1)
   )
   df["ADX"] = df["DX"].rolling(14).mean()
 
@@ -102,7 +102,7 @@ def calculate_indicators(df):
 def run_daily_bot():
   state = load_state()
 
-  # Monthly deposit logic: Add ₹2,000 on the 1st of a new month
+  # Monthly deposit logic: Add ₹2,000 on or after the 5th of the month (once per month)
   today = datetime.date.today()
   today_str = today.strftime("%Y-%m-%d")
   current_month_key = today.strftime("%Y-%m")
@@ -111,7 +111,7 @@ def run_daily_bot():
     state["last_deposit_month"] = ""
 
   deposit_added = False
-  if state["last_deposit_month"] != current_month_key:
+  if today.day >= 5 and state["last_deposit_month"] != current_month_key:
     state["cash"] += 2000.0
     state["last_deposit_month"] = current_month_key
     deposit_added = True
@@ -224,20 +224,25 @@ def run_daily_bot():
 
       entry_price = open_px * 1.005  # 0.5% slippage buffer
       slot_budget = min(total_capital * 0.20, state["cash"])
-      shares = slot_budget / entry_price
 
-      state["cash"] -= slot_budget
+      # Whole integer shares (Indian market rule: no fractional shares)
+      shares = int(slot_budget / entry_price)
+      if shares < 1:
+        continue  # Skip if budget cannot afford at least 1 full share
+
+      actual_cost = shares * entry_price
+      state["cash"] -= actual_cost
       state["active_trades"].append({
           "ticker": ticker,
           "shares": shares,
           "entry_price": round(entry_price, 2),
-          "net_invested": round(slot_budget, 2),
-          "current_val": round(slot_budget, 2),
+          "net_invested": round(actual_cost, 2),
+          "current_val": round(actual_cost, 2),
           "entry_date": today_str,
       })
       report_lines.append(
-          f"🚀 ENTERED {ticker} at ₹{entry_price:.2f} (ADX: {adx_val:.1f}) |"
-          f" Allocation: ₹{slot_budget:,.2f}"
+          f"🚀 ENTERED {ticker} ({shares} shares) at ₹{entry_price:.2f} (ADX:"
+          f" {adx_val:.1f}) | Invested: ₹{actual_cost:,.2f}"
       )
 
   report_lines.append(
