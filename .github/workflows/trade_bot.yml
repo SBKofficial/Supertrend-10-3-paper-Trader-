@@ -28,7 +28,7 @@ jobs:
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
           EMAIL_RECEIVERS: ${{ secrets.EMAIL_RECEIVERS }}
         run: |
-          python main.py
+          python paper_trader.py
 
       - name: Commit State Changes Back to Repo
         run: |
