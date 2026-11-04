@@ -1,6 +1,15 @@
 {
-    "cash": 4000.0,
+    "cash": 3512.575,
     "last_deposit_month": "2026-10",
-    "active_trades": [],
+    "active_trades": [
+        {
+            "ticker": "TRITURBINE.NS",
+            "shares": 1,
+            "entry_price": 487.42,
+            "net_invested": 487.42,
+            "current_val": 487.42,
+            "entry_date": "2026-11-04"
+        }
+    ],
     "completed_trades": []
 }
