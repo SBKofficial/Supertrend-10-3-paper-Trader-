@@ -7,7 +7,7 @@
             "shares": 1,
             "entry_price": 487.42,
             "net_invested": 487.42,
-            "current_val": NaN,
+            "current_val": 509.75,
             "entry_date": "2026-11-04"
         },
         {
@@ -15,7 +15,7 @@
             "shares": 18,
             "entry_price": 65.26,
             "net_invested": 1174.76,
-            "current_val": NaN,
+            "current_val": 1160.0999450683594,
             "entry_date": "2026-11-05"
         },
         {
@@ -23,7 +23,7 @@
             "shares": 1,
             "entry_price": 603.0,
             "net_invested": 603.0,
-            "current_val": NaN,
+            "current_val": 641.0999755859375,
             "entry_date": "2026-11-05"
         }
     ],
