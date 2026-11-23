@@ -296,17 +296,20 @@ def build_email_html(date_label, overview, pos_rows, executed_today, tomorrow_se
     </html>
     """
 
-
 def send_email(subject, html_body):
-    sender = os.environ.get("SENDER_EMAIL")
-    password = os.environ.get("APP_PASSWORD")
-    recipients_raw = os.environ.get("RECIPIENT_EMAILS", sender)
+    sender = os.environ.get("Email_user")
+    password = os.environ.get("Email_pass")
+    recipients_raw = os.environ.get("Email_receivers", sender)
 
     if not sender or not password:
-        print("Email secrets not configured; skipping email send.")
+        print("Email secrets (Email_user / Email_pass) not found; skipping email send.")
         return
 
-    recipients = [r.strip() for r in recipients_raw.split(",") if r.strip()]
+    if recipients_raw.strip().startswith("["):
+        recipients = [r.strip() for r in json.loads(recipients_raw) if r.strip()]
+    else:
+        recipients = [r.strip() for r in recipients_raw.split(",") if r.strip()]
+
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = sender
@@ -317,7 +320,6 @@ def send_email(subject, html_body):
         server.login(sender, password)
         server.sendmail(sender, recipients, msg.as_string())
     print(f"Report emailed to {recipients}")
-
 
 # ==========================================
 # 6. MAIN DAILY PAPER-TRADING ENGINE
