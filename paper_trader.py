@@ -297,9 +297,9 @@ def build_email_html(date_label, overview, pos_rows, executed_today, tomorrow_se
     """
 
 def send_email(subject, html_body):
-    sender = os.environ.get("Email_user")
-    password = os.environ.get("Email_pass")
-    recipients_raw = os.environ.get("Email_receivers", sender)
+    sender = os.environ.get("EMAIL_USER")
+    password = os.environ.get("EMAIL_PASS")
+    recipients_raw = os.environ.get("EMAIL_RECEIVERS", sender)
 
     if not sender or not password:
         print("Email secrets (Email_user / Email_pass) not found; skipping email send.")
