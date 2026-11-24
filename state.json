@@ -1,0 +1,28 @@
+{
+  "initial_capital": 50000.0,
+  "cash": 50000.0,
+  "realized_pnl": 0.0,
+  "total_charges": 0.0,
+  "last_processed_date": "2026-11-23",
+  "nifty_start_close": 25349.650390625,
+  "positions": {},
+  "pending_sells": [],
+  "pending_buys": [
+    {
+      "symbol": "PWL.NS",
+      "signal_date": "2026-11-23",
+      "prev_close": 139.76,
+      "st_stop": 120.0,
+      "adx_slope": 1.0802
+    }
+  ],
+  "equity_history": [
+    {
+      "date": "2026-11-23",
+      "equity": 50000.0,
+      "cash": 50000.0,
+      "nifty_eq": 50000.0,
+      "open_slots": 0
+    }
+  ]
+}
