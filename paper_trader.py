@@ -43,6 +43,13 @@ CONSTITUENTS_CSV = "constituents.csv"
 # 2. STATE PERSISTENCE HELPERS
 # ==========================================
 def load_state():
+    if not os.path.exists(TRADES_CSV):
+        pd.DataFrame(columns=[
+            "Symbol", "Signal_Date", "Entry_Date", "Exit_Date", "Cal_Days",
+            "Qty", "Entry_Price", "Exit_Price", "Invested", "Charges",
+            "Net_PnL", "Return_Pct", "Outcome"
+        ]).to_csv(TRADES_CSV, index=False)
+
     if os.path.exists(STATE_FILE):
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
@@ -463,6 +470,10 @@ def run():
             }
             executed_today.append(
                 f"<strong>BUY {sym.replace('.NS', '')}</strong>: {qty} qty @ ₹{today_open:,.2f} (Open) | Invested: ₹{buy_val:,.2f} | ST Stop: ₹{st_stop:,.2f}"
+            )
+        else:
+            executed_today.append(
+                f"<span style='color:#f59e0b;'>SKIPPED BUY {sym.replace('.NS', '')}</span>: Share price (₹{today_open:,.2f}) exceeds slot budget (₹{slot_budget:,.2f})"
             )
 
     # ------------------------------------------
