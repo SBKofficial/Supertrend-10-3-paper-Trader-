@@ -2,7 +2,7 @@ name: Daily Smallcap100 Paper Trader
 
 on:
   schedule:
-    # Runs Monday–Friday at 12:27 UTC (5:57 PM IST) — off top-of-hour queue congestion
+    # Runs Monday–Friday at 12:27 UTC (5:57 PM IST) after NSE EOD data settles
     - cron: "27 12 * * 1-5"
   workflow_dispatch:
 
