@@ -1,9 +1,9 @@
 {
   "initial_capital": 50000.0,
-  "cash": 20441.579067500003,
-  "realized_pnl": 0.0,
-  "total_charges": 0.0,
-  "last_processed_date": "2026-11-23",
+  "cash": 40158.85551750001,
+  "realized_pnl": 145.48645,
+  "total_charges": 74.51355000000001,
+  "last_processed_date": "2026-11-26",
   "nifty_start_close": 25349.650390625,
   "positions": {
     "PWL.NS": {
@@ -13,28 +13,9 @@
       "qty": 71,
       "invested": 9975.5,
       "buy_charge": 11.12
-    },
-    "BRIGADE.NS": {
-      "signal_date": "2026-11-25",
-      "entry_date": "2026-11-23",
-      "entry_price": 580.0,
-      "qty": 17,
-      "invested": 9860.0,
-      "buy_charge": 10.99
-    },
-    "TATACHEM.NS": {
-      "signal_date": "2026-11-25",
-      "entry_date": "2026-11-23",
-      "entry_price": 646.0,
-      "qty": 15,
-      "invested": 9690.0,
-      "buy_charge": 10.8
     }
   },
-  "pending_sells": [
-    "BRIGADE.NS",
-    "TATACHEM.NS"
-  ],
+  "pending_sells": [],
   "pending_buys": [],
   "equity_history": [
     {
@@ -57,6 +38,13 @@
       "cash": 20441.58,
       "nifty_eq": 50000.0,
       "open_slots": 3
+    },
+    {
+      "date": "2026-11-26",
+      "equity": 49984.55,
+      "cash": 40158.86,
+      "nifty_eq": 50960.86,
+      "open_slots": 1
     }
   ]
 }
