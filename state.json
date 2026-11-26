@@ -3,8 +3,9 @@
   "cash": 40013.38,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
+  "last_open_exec_date": "2026-11-25",
   "last_processed_date": "2026-11-25",
-  "nifty_start_close": PASTE_YOUR_NUMBER_HERE,
+  "nifty_start_close": null,
   "positions": {
     "PWL.NS": {
       "signal_date": "2026-11-24",
