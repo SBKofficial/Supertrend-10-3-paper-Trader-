@@ -3,7 +3,7 @@ import io
 import json
 import smtplib
 import warnings
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
@@ -218,7 +218,6 @@ def fmt_pnl(val, pct=None):
 
 
 def build_email_html(date_label, overview, pos_rows, executed_today, tomorrow_sells, tomorrow_buys, active_slots):
-    # Active positions table
     if pos_rows:
         rows_html = ""
         for r in pos_rows:
@@ -250,14 +249,12 @@ def build_email_html(date_label, overview, pos_rows, executed_today, tomorrow_se
     else:
         positions_section = '<p style="color:#94a3b8; font-size:14px;">No active positions.</p>'
 
-    # Executed today section
     if executed_today:
         exec_items = "".join(f"<li style='margin-bottom:4px;'>{line}</li>" for line in executed_today)
         executed_section = f"<ul style='padding-left:20px; font-size:14px;'>{exec_items}</ul>"
     else:
         executed_section = '<p style="font-size:14px;">No trades executed today.</p>'
 
-    # Tomorrow action plan
     sell_str = (
         f'<span style="color:#ef4444; font-weight:600;">{", ".join(tomorrow_sells)}</span>'
         if tomorrow_sells else "None"
@@ -303,13 +300,14 @@ def build_email_html(date_label, overview, pos_rows, executed_today, tomorrow_se
     </html>
     """
 
+
 def send_email(subject, html_body):
     sender = os.environ.get("EMAIL_USER")
     password = os.environ.get("EMAIL_PASS")
     recipients_raw = os.environ.get("EMAIL_RECEIVERS", sender)
 
     if not sender or not password:
-        print("Email secrets (Email_user / Email_pass) not found; skipping email send.")
+        print("Email secrets (EMAIL_USER / EMAIL_PASS) not found; skipping email send.")
         return
 
     if recipients_raw.strip().startswith("["):
@@ -328,13 +326,13 @@ def send_email(subject, html_body):
         server.sendmail(sender, recipients, msg.as_string())
     print(f"Report emailed to {recipients}")
 
+
 # ==========================================
 # 6. MAIN DAILY PAPER-TRADING ENGINE
 # ==========================================
 def run():
     state = load_state()
 
-    # Check market status via Nifty 50 (^NSEI)
     nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
     if nifty_df.empty:
         print("No Nifty data returned; exiting.")
@@ -349,14 +347,21 @@ def run():
     latest_date_str = latest_market_dt.strftime("%Y-%m-%d")
     latest_nifty_close = float(nifty_close_series.iloc[-1])
 
-    if state["last_processed_date"] == latest_date_str:
-        print(f"Already processed {latest_date_str} (market holiday or duplicate run). Exiting cleanly.")
+    # Guard 1: Never process today's candle before 4:00 PM IST (blocks intraday / pre-market runs)
+    ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    today_ist_str = ist_now.strftime("%Y-%m-%d")
+    if latest_date_str == today_ist_str and ist_now.hour < 16:
+        print(f"NSE session for {today_ist_str} not closed yet ({ist_now.strftime('%H:%M')} IST). Exiting cleanly.")
+        return
+
+    # Guard 2: Strict forward-only date check (blocks duplicate runs AND stale Yahoo CDN rollbacks)
+    if state["last_processed_date"] and latest_date_str <= state["last_processed_date"]:
+        print(f"Skipping {latest_date_str}: already processed up to {state['last_processed_date']}.")
         return
 
     if state["nifty_start_close"] is None:
         state["nifty_start_close"] = latest_nifty_close
 
-    # Download ~6 months of unadjusted daily candles for indicator warmup + today's OHLC
     tickers = get_constituents()
     all_symbols = sorted(list(set(tickers + list(state["positions"].keys()))))
     raw = yf.download(all_symbols, period="6mo", group_by="ticker", auto_adjust=False, progress=False)
@@ -373,9 +378,7 @@ def run():
 
     executed_today = []
 
-    # ------------------------------------------
     # STEP A: EXECUTE QUEUED SELL ORDERS AT TODAY'S OPEN
-    # ------------------------------------------
     for sym in state.get("pending_sells", []):
         if sym not in state["positions"] or sym not in stock_dfs:
             continue
@@ -417,9 +420,7 @@ def run():
             f"<strong>SELL {sym.replace('.NS', '')}</strong>: {qty} qty @ ₹{today_open:,.2f} (Open) | Net P&amp;L: {fmt_pnl(net_pnl, ret_pct)}"
         )
 
-    # ------------------------------------------
     # STEP B: EXECUTE QUEUED BUY ORDERS AT TODAY'S OPEN
-    # ------------------------------------------
     mtm_open = sum(
         p["qty"] * float(stock_dfs[s].iloc[-1]["Open"])
         for s, p in state["positions"].items()
@@ -476,9 +477,7 @@ def run():
                 f"<span style='color:#f59e0b;'>SKIPPED BUY {sym.replace('.NS', '')}</span>: Share price (₹{today_open:,.2f}) exceeds slot budget (₹{slot_budget:,.2f})"
             )
 
-    # ------------------------------------------
     # STEP C: EOD VALUATION & SCAN TOMORROW'S ORDERS
-    # ------------------------------------------
     pos_rows = []
     holdings_val = 0.0
     total_invested = 0.0
@@ -503,7 +502,6 @@ def run():
             "unr_pct": unr_pct
         })
 
-        # Queue sell for tomorrow if today's candle closed below Supertrend
         if sym in stock_dfs and int(stock_dfs[sym].iloc[-1]["ST_Dir"]) == -1:
             tomorrow_sells.append(sym)
 
@@ -548,7 +546,6 @@ def run():
     })
     save_state(state)
 
-    # Send Daily Email Report
     short_date = latest_market_dt.strftime("%d %b")
     subject = f"Algo Trader - ₹{total_equity:,.2f} ({short_date})"
     overview = {
