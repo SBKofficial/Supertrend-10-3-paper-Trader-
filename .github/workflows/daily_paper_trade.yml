@@ -2,8 +2,8 @@ name: Daily Smallcap100 Paper Trader
 
 on:
   schedule:
-    # Runs Monday–Friday at 12:27 UTC (5:57 PM IST) after NSE EOD data settles
-    - cron: "27 12 * * 1-5"
+    - cron: "27 12 * * 1-5"   # Primary EOD run: 5:57 PM IST
+    - cron: "42 15 * * 1-5"   # Backup EOD run: 9:12 PM IST (skips if 5:57 PM succeeded)
   workflow_dispatch:
 
 permissions:
