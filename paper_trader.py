@@ -347,15 +347,8 @@ def run():
     state = load_state()
 
     ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
+    today_ist_str = ist_now.strftime("%Y-%m-%d")
     ist_mins = ist_now.hour * 60 + ist_now.minute
-
-    # Guard 1: Block pre-market runs before 9:20 AM IST (prevents stale overnight Yahoo CDN data)
-    if ist_mins < (9 * 60 + 20):
-        print(f"Pre-market ({ist_now.strftime('%H:%M')} IST). NSE opens at 09:15 IST. Exiting cleanly.")
-        return
-
-    # Intraday Mode (09:20 - 15:59 IST) vs. EOD Mode (>= 16:00 IST)
-    is_intraday = ist_mins < (16 * 60)
 
     nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
     if nifty_df.empty:
@@ -370,6 +363,15 @@ def run():
     latest_market_dt = nifty_close_series.index[-1]
     latest_date_str = latest_market_dt.strftime("%Y-%m-%d")
     latest_nifty_close = float(nifty_close_series.iloc[-1])
+
+    # Guard 1: Past trading dates (e.g., delayed overnight cron) are always finalized EOD
+    if latest_date_str < today_ist_str:
+        is_intraday = False
+    else:
+        if ist_mins < (9 * 60 + 20):
+            print(f"Pre-market ({ist_now.strftime('%H:%M')} IST). NSE opens at 09:15 IST. Exiting cleanly.")
+            return
+        is_intraday = ist_mins < (16 * 60)
 
     # Guard 2: Strict forward-only date check (also skips NSE market holidays automatically)
     if state["last_processed_date"] and latest_date_str <= state["last_processed_date"]:
