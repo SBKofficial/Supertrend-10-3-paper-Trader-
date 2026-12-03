@@ -3,8 +3,8 @@
   "cash": 20806.988725,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-02",
-  "last_processed_date": "2026-12-02",
+  "last_open_exec_date": "2026-12-03",
+  "last_processed_date": "2026-12-03",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -33,7 +33,29 @@
     }
   },
   "pending_sells": [],
-  "pending_buys": [],
+  "pending_buys": [
+    {
+      "symbol": "CMPDI.NS",
+      "signal_date": "2026-12-03",
+      "prev_close": 206.98,
+      "st_stop": 182.74,
+      "adx_slope": 1.902
+    },
+    {
+      "symbol": "AEGISLOG.NS",
+      "signal_date": "2026-12-03",
+      "prev_close": 1372.4,
+      "st_stop": 1179.59,
+      "adx_slope": 1.4961
+    },
+    {
+      "symbol": "NETWEB.NS",
+      "signal_date": "2026-12-03",
+      "prev_close": 4478.4,
+      "st_stop": 3863.03,
+      "adx_slope": 0.3173
+    }
+  ],
   "equity_history": [
     {
       "date": "2026-11-25",
@@ -61,6 +83,13 @@
       "equity": 50443.6,
       "cash": 20806.99,
       "nifty_eq": 49669.03,
+      "open_slots": 3
+    },
+    {
+      "date": "2026-12-03",
+      "equity": 50274.17,
+      "cash": 20806.99,
+      "nifty_eq": 49627.43,
       "open_slots": 3
     }
   ]
