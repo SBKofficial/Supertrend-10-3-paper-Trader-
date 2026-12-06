@@ -1,10 +1,10 @@
 {
   "initial_capital": 50000.0,
-  "cash": 20806.988725,
+  "cash": 1242.3983319110102,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-03",
-  "last_processed_date": "2026-12-03",
+  "last_open_exec_date": "2026-12-04",
+  "last_processed_date": "2026-12-04",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -30,32 +30,26 @@
       "qty": 15,
       "invested": 9825.0,
       "buy_charge": 10.95
+    },
+    "CMPDI.NS": {
+      "signal_date": "2026-12-03",
+      "entry_date": "2026-12-04",
+      "entry_price": 207.0,
+      "qty": 48,
+      "invested": 9936.0,
+      "buy_charge": 11.08
+    },
+    "AEGISLOG.NS": {
+      "signal_date": "2026-12-03",
+      "entry_date": "2026-12-04",
+      "entry_price": 1372.4,
+      "qty": 7,
+      "invested": 9606.8,
+      "buy_charge": 10.71
     }
   },
   "pending_sells": [],
-  "pending_buys": [
-    {
-      "symbol": "CMPDI.NS",
-      "signal_date": "2026-12-03",
-      "prev_close": 206.98,
-      "st_stop": 182.74,
-      "adx_slope": 1.902
-    },
-    {
-      "symbol": "AEGISLOG.NS",
-      "signal_date": "2026-12-03",
-      "prev_close": 1372.4,
-      "st_stop": 1179.59,
-      "adx_slope": 1.4961
-    },
-    {
-      "symbol": "NETWEB.NS",
-      "signal_date": "2026-12-03",
-      "prev_close": 4478.4,
-      "st_stop": 3863.03,
-      "adx_slope": 0.3173
-    }
-  ],
+  "pending_buys": [],
   "equity_history": [
     {
       "date": "2026-11-25",
@@ -91,6 +85,13 @@
       "cash": 20806.99,
       "nifty_eq": 49627.43,
       "open_slots": 3
+    },
+    {
+      "date": "2026-12-04",
+      "equity": 51126.88,
+      "cash": 1242.4,
+      "nifty_eq": 49724.95,
+      "open_slots": 5
     }
   ]
 }
