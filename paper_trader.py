@@ -303,10 +303,10 @@ def build_email_html(mode_label, overview, pos_rows, executed_today, tomorrow_se
             <h3 style="font-size:16px; color:#f8fafc; margin-bottom:6px;">1. Active Stockwise Positions</h3>
             {positions_section}
 
-            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">2. Executed Today (At Open)</h3>
+            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">2. Executed on {mode_label} (At Open)</h3>
             {executed_section}
 
-            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">3. Tomorrow's Action Plan (At Open)</h3>
+            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">3. Next Session Action Plan (At Open)</h3>
             {action_plan_html}
         </div>
     </body>
