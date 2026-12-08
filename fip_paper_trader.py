@@ -26,7 +26,7 @@ MAX_GAP_UP_PCT = 0.03           # Skip if morning open gaps up > 3%
 
 MIN_LISTED_BARS = 252
 TURNOVER_FLOOR_CR = 15.0
-DEPLOY_ON_FIRST_RUN = True      # Deploy immediately on first EOD run without waiting for the 1st
+DEPLOY_ON_FIRST_RUN = True
 
 # NSE Equity Delivery & Liquid ETF Charges (Zero-Brokerage)
 VAR_CHARGE_RATE = 0.00223       # ~0.223% round-trip
@@ -71,8 +71,8 @@ def load_state():
         "last_rebalance_month": None,
         "nifty_start_close": None,
         "positions": {},
-        "pending_sells": [],   # list of {"symbol": ..., "reason": ...}
-        "pending_buys": [],    # list of {"symbol": ..., "signal_date": ..., "prev_close": ..., "atr_stop": ..., "score": ...}
+        "pending_sells": [],
+        "pending_buys": [],
         "equity_history": []
     }
 
@@ -89,7 +89,7 @@ def append_trade_csv(record):
 
 
 # ==========================================
-# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS
+# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS & LIQUID ETF PRICE
 # ==========================================
 def get_constituents():
     url = "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap100list.csv"
@@ -115,6 +115,25 @@ def get_constituents():
     if os.path.exists(CONSTITUENTS_CSV):
         return pd.read_csv(CONSTITUENTS_CSV)["Symbol"].dropna().tolist()
     return []
+
+
+def get_liquidcase_prices(stock_dfs):
+    if LIQUID_TICKER in stock_dfs and len(stock_dfs[LIQUID_TICKER]) >= 1:
+        row = stock_dfs[LIQUID_TICKER].iloc[-1]
+        return float(row["Open"]), float(row["Close"])
+    try:
+        hist = yf.download(LIQUID_TICKER, period="5d", auto_adjust=False, progress=False)
+        if isinstance(hist.columns, pd.MultiIndex):
+            o_val = float(hist["Open"][LIQUID_TICKER].dropna().iloc[-1])
+            c_val = float(hist["Close"][LIQUID_TICKER].dropna().iloc[-1])
+        else:
+            o_val = float(hist["Open"].dropna().iloc[-1])
+            c_val = float(hist["Close"].dropna().iloc[-1])
+        if o_val > 0 and c_val > 0:
+            return o_val, c_val
+    except Exception as e:
+        print(f"LIQUIDCASE fallback fetch failed: {e}")
+    return None, None
 
 
 # ==========================================
@@ -211,13 +230,14 @@ def build_email_html(mode_label, overview, pos_rows, executed_today, tomorrow_se
     if pos_rows:
         rows_html = ""
         for r in pos_rows:
+            stop_str = f"₹{r['sma50_stop']:,.2f} / ₹{r['sma200']:,.2f}" if r["sma200"] > 0 else "Updates at EOD"
             rows_html += f"""
             <tr style="border-bottom: 1px solid #334155;">
                 <td style="padding: 8px 6px; font-weight: 700;">{r['symbol']}</td>
                 <td style="padding: 8px 6px;">₹{r['entry']:,.2f}</td>
                 <td style="padding: 8px 6px;">₹{r['cmp']:,.2f}</td>
                 <td style="padding: 8px 6px;">{r['qty']}</td>
-                <td style="padding: 8px 6px;">₹{r['sma50_stop']:,.2f} / ₹{r['sma200']:,.2f}</td>
+                <td style="padding: 8px 6px;">{stop_str}</td>
                 <td style="padding: 8px 6px;">{fmt_pnl(r['unr_pnl'], r['unr_pct'])}</td>
             </tr>
             """
@@ -351,7 +371,6 @@ def run():
     latest_date_str = latest_market_dt.strftime("%Y-%m-%d")
     latest_nifty_close = float(nifty_close_series.iloc[-1])
 
-    # Guard 1: Past trading dates (e.g., delayed overnight cron) are always finalized EOD
     if latest_date_str < today_ist_str:
         is_intraday = False
     else:
@@ -360,7 +379,6 @@ def run():
             return
         is_intraday = ist_mins < (16 * 60)
 
-    # Guard 2: Strict forward-only date check (skips NSE holidays & duplicate cron runs)
     if state["last_processed_date"] and latest_date_str <= state["last_processed_date"]:
         print(f"Skipping {latest_date_str}: FIP EOD already finalized up to {state['last_processed_date']}.")
         return
@@ -368,7 +386,6 @@ def run():
     if state["nifty_start_close"] is None:
         state["nifty_start_close"] = latest_nifty_close
 
-    # Fast fetch in Intraday Mode; 18-month fetch in EOD Mode for 252-day FIP/Sortino/R2 windows
     if is_intraday:
         queued_syms = [s["symbol"] for s in state.get("pending_sells", [])] + [b["symbol"] for b in state.get("pending_buys", [])]
         all_symbols = sorted(list(set(list(state["positions"].keys()) + queued_syms + [LIQUID_TICKER])))
@@ -394,9 +411,7 @@ def run():
             except Exception:
                 continue
 
-    liq_open = float(stock_dfs[LIQUID_TICKER].iloc[-1]["Open"]) if LIQUID_TICKER in stock_dfs else 100.0
-    liq_close = float(stock_dfs[LIQUID_TICKER].iloc[-1]["Close"]) if LIQUID_TICKER in stock_dfs else liq_open
-
+    liq_open, liq_close = get_liquidcase_prices(stock_dfs)
     executed_today = []
 
     # ==========================================
@@ -454,7 +469,8 @@ def run():
             for s, p in state["positions"].items()
             if s in stock_dfs
         )
-        morning_equity = state["cash"] + mtm_open + (state["liq_units"] * liq_open)
+        liq_open_val = (state["liq_units"] * liq_open) if liq_open else state["liq_cost_basis"]
+        morning_equity = state["cash"] + mtm_open + liq_open_val
         slot_budget = morning_equity / MAX_SLOTS
         min_trade_val = slot_budget * MIN_SLOT_FILL_PCT
         max_loss_rs = morning_equity * RISK_PCT
@@ -476,7 +492,8 @@ def run():
                 )
                 continue
 
-            total_liquid_pool = state["cash"] + (state["liq_units"] * liq_open)
+            cur_liq_val = (state["liq_units"] * liq_open) if liq_open else 0.0
+            total_liquid_pool = state["cash"] + cur_liq_val
             usable_cash = min(slot_budget, total_liquid_pool)
             risk_per_share = (today_open - atr_stop) + (VAR_CHARGE_RATE * today_open)
             if usable_cash < min_trade_val or risk_per_share <= 0 or max_loss_rs <= DP_CHARGE_PER_SELL:
@@ -491,8 +508,7 @@ def run():
                 buy_charge = buy_val * (VAR_CHARGE_RATE / 2.0)
                 total_needed = buy_val + buy_charge
 
-                # Redeem LIQUIDCASE at morning Open if idle cash is short
-                if state["cash"] < total_needed and state["liq_units"] > 0:
+                if state["cash"] < total_needed and state["liq_units"] > 0 and liq_open:
                     shortfall = total_needed - state["cash"] + DP_CHARGE_PER_SELL + 5.0
                     u_sell = min(state["liq_units"], int(np.ceil(shortfall / liq_open)))
                     if u_sell > 0:
@@ -514,14 +530,16 @@ def run():
                         "entry_price": round(today_open, 2),
                         "qty": qty,
                         "invested": round(buy_val, 2),
-                        "buy_charge": round(buy_charge, 2)
+                        "buy_charge": round(buy_charge, 2),
+                        "sma50_stop": order.get("sma50_stop", 0.0),
+                        "sma200": order.get("sma200", 0.0)
                     }
                     executed_today.append(
                         f"<strong>BUY {sym.replace('.NS', '')}</strong>: {qty} qty @ ₹{today_open:,.2f} (Open) | Invested: ₹{buy_val:,.2f} | 3xATR Stop: ₹{atr_stop:,.2f}"
                     )
 
-        # 3. Park idle cash >= ₹5,000 into LIQUIDCASE at morning Open
-        if state["cash"] >= MIN_LIQUID_PARK_RS:
+        # 3. Park idle cash >= ₹5,000 into LIQUIDCASE only when a real ETF quote is available
+        if state["cash"] >= MIN_LIQUID_PARK_RS and liq_open and liq_open > 0:
             investable_liq = state["cash"] - 50.0
             new_units = int(investable_liq // (liq_open * (1.0 + ETF_VAR_CHARGE_RATE / 2.0)))
             if new_units >= 1:
@@ -543,8 +561,6 @@ def run():
     # STEP C: LIVE VALUATION & EOD SIGNAL SCAN
     # ==========================================
     current_ym = latest_market_dt.strftime("%Y-%m")
-    # Monthly rebalance triggers on the last trading day of the month (so buys/sells execute at next month's 1st trading open)
-    # OR on the very first run if DEPLOY_ON_FIRST_RUN is True
     next_bday_month = (latest_market_dt + pd.tseries.offsets.BDay(1)).strftime("%Y-%m")
     is_month_end_eod = (next_bday_month != current_ym)
     is_initial_deploy = (state["last_processed_date"] is None) and DEPLOY_ON_FIRST_RUN
@@ -574,12 +590,14 @@ def run():
         if sym in stock_dfs:
             last = stock_dfs[sym].iloc[-1]
             cmp_price = float(last["Close"])
-            sma50_stop = float(last["SMA_50"]) * 0.88 if "SMA_50" in last and not np.isnan(last["SMA_50"]) else 0.0
-            sma200_val = float(last["SMA_200"]) if "SMA_200" in last and not np.isnan(last["SMA_200"]) else 0.0
+            sma50_stop = float(last["SMA_50"]) * 0.88 if "SMA_50" in last and not np.isnan(last["SMA_50"]) else pos.get("sma50_stop", 0.0)
+            sma200_val = float(last["SMA_200"]) if "SMA_200" in last and not np.isnan(last["SMA_200"]) else pos.get("sma200", 0.0)
+            pos["sma50_stop"] = round(sma50_stop, 2)
+            pos["sma200"] = round(sma200_val, 2)
         else:
             cmp_price = pos["entry_price"]
-            sma50_stop = 0.0
-            sma200_val = 0.0
+            sma50_stop = pos.get("sma50_stop", 0.0)
+            sma200_val = pos.get("sma200", 0.0)
 
         cur_val = pos["qty"] * cmp_price
         unr_pnl = cur_val - pos["invested"]
@@ -599,7 +617,6 @@ def run():
             "unr_pct": unr_pct
         })
 
-        # Evaluate EOD Exits: Daily 200-SMA / 12% 50-SMA stops, plus Month-End Rank Drop
         if not is_intraday and sym in stock_dfs and "SMA_200" in stock_dfs[sym].columns:
             hit_200 = (sma200_val > 0) and (cmp_price < sma200_val)
             hit_12pct = (sma50_stop > 0) and (cmp_price < sma50_stop)
@@ -621,10 +638,12 @@ def run():
                 "signal_date": latest_date_str,
                 "prev_close": round(float(last["Close"]), 2),
                 "atr_stop": round(float(last["Close"]) - 3.0 * float(last["ATR_14"]), 2),
+                "sma50_stop": round(float(last["SMA_50"]) * 0.88, 2) if not np.isnan(last["SMA_50"]) else 0.0,
+                "sma200": round(float(last["SMA_200"]), 2) if not np.isnan(last["SMA_200"]) else 0.0,
                 "score": round(float(sc), 4)
             })
 
-    liq_val = state["liq_units"] * liq_close
+    liq_val = (state["liq_units"] * liq_close) if liq_close else state["liq_cost_basis"]
     total_equity = state["cash"] + holdings_val + liq_val
     unrealized_pnl = holdings_val - total_invested
     total_ret_pct = ((total_equity - state["initial_capital"]) / state["initial_capital"]) * 100.0
