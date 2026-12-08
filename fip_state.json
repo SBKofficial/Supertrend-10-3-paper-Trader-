@@ -1,0 +1,17 @@
+{
+  "initial_capital": 50000.0,
+  "cash": 136.00846970749262,
+  "liq_units": 425,
+  "liq_cost_basis": 49860.99987030029,
+  "realized_pnl": 0.0,
+  "total_charges": 2.991659992218018,
+  "last_open_exec_date": "2026-12-08",
+  "last_eod_scan_date": null,
+  "last_processed_date": null,
+  "last_rebalance_month": null,
+  "nifty_start_close": 25972.30078125,
+  "positions": {},
+  "pending_sells": [],
+  "pending_buys": [],
+  "equity_history": []
+}
