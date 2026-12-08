@@ -55,6 +55,7 @@ def load_state():
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             st = json.load(f)
             st.setdefault("last_open_exec_date", st.get("last_processed_date"))
+            st.setdefault("last_eod_scan_date", st.get("last_processed_date"))
             st.setdefault("liq_units", 0)
             st.setdefault("liq_cost_basis", 0.0)
             st.setdefault("last_rebalance_month", None)
@@ -67,6 +68,7 @@ def load_state():
         "realized_pnl": 0.0,
         "total_charges": 0.0,
         "last_open_exec_date": None,
+        "last_eod_scan_date": None,
         "last_processed_date": None,
         "last_rebalance_month": None,
         "nifty_start_close": None,
@@ -268,7 +270,7 @@ def build_email_html(mode_label, overview, pos_rows, executed_today, tomorrow_se
     if is_intraday:
         action_plan_html = """
         <p style="font-size:14px; color:#94a3b8; margin:6px 0;">
-            <em>Intraday Refresh Mode:</em> Morning open orders &amp; live CMP updated. Daily 200-SMA / 12% 50-SMA stops and monthly FIP ranks will be scanned after market close (5:00 PM IST).
+            <em>Market Open — Live CMP Refresh:</em> Portfolio values updated with latest prices. Final EOD close, daily SMA stops &amp; monthly FIP ranks will lock after market close (3:35 PM IST).
         </p>
         """
     else:
@@ -310,7 +312,7 @@ def build_email_html(mode_label, overview, pos_rows, executed_today, tomorrow_se
             <h3 style="font-size:16px; color:#f8fafc; margin-bottom:6px;">1. Active Stockwise Positions</h3>
             {positions_section}
 
-            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">2. Executed on {mode_label} (At Open)</h3>
+            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">2. Executed Today (At Open)</h3>
             {executed_section}
 
             <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">3. Next Session Action Plan (At Open)</h3>
@@ -348,7 +350,7 @@ def send_email(subject, html_body):
 
 
 # ==========================================
-# 6. MAIN DAILY PAPER-TRADING ENGINE
+# 6. MAIN DAILY PAPER-TRADING ENGINE (IDEMPOTENT / UNLIMITED RUNS)
 # ==========================================
 def run():
     state = load_state()
@@ -356,6 +358,7 @@ def run():
     ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
     today_ist_str = ist_now.strftime("%Y-%m-%d")
     ist_mins = ist_now.hour * 60 + ist_now.minute
+    is_weekday = ist_now.weekday() < 5
 
     nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
     if nifty_df.empty:
@@ -371,29 +374,28 @@ def run():
     latest_date_str = latest_market_dt.strftime("%Y-%m-%d")
     latest_nifty_close = float(nifty_close_series.iloc[-1])
 
-    if latest_date_str < today_ist_str:
-        is_intraday = False
-    else:
-        if ist_mins < (9 * 60 + 20):
-            print(f"Pre-market ({ist_now.strftime('%H:%M')} IST). NSE opens at 09:15 IST. Exiting cleanly.")
-            return
-        is_intraday = ist_mins < (16 * 60)
-
-    if state["last_processed_date"] and latest_date_str <= state["last_processed_date"]:
-        print(f"Skipping {latest_date_str}: FIP EOD already finalized up to {state['last_processed_date']}.")
-        return
+    # Market is LIVE only on weekdays between 09:15 IST and 15:35 IST when today's session bar is active
+    market_is_open = (
+        is_weekday
+        and (latest_date_str == today_ist_str)
+        and ((9 * 60 + 15) <= ist_mins <= (15 * 60 + 35))
+    )
+    is_intraday = market_is_open
 
     if state["nifty_start_close"] is None:
         state["nifty_start_close"] = latest_nifty_close
 
-    if is_intraday:
-        queued_syms = [s["symbol"] for s in state.get("pending_sells", [])] + [b["symbol"] for b in state.get("pending_buys", [])]
-        all_symbols = sorted(list(set(list(state["positions"].keys()) + queued_syms + [LIQUID_TICKER])))
-        dl_period = "5d"
-    else:
+    need_morning_exec = (state.get("last_open_exec_date") != latest_date_str)
+    need_eod_scan = (not is_intraday) and (state.get("last_eod_scan_date") != latest_date_str)
+
+    if need_eod_scan:
         tickers = get_constituents()
         all_symbols = sorted(list(set(tickers + list(state["positions"].keys()) + [LIQUID_TICKER])))
         dl_period = "18mo"
+    else:
+        queued_syms = [s["symbol"] for s in state.get("pending_sells", [])] + [b["symbol"] for b in state.get("pending_buys", [])]
+        all_symbols = sorted(list(set(list(state["positions"].keys()) + queued_syms + [LIQUID_TICKER])))
+        dl_period = "5d"
 
     stock_dfs = {}
     if all_symbols:
@@ -404,7 +406,7 @@ def run():
                 df_s = df_s.dropna(subset=["Open", "High", "Low", "Close", "Volume"])
                 df_s.index = pd.to_datetime(df_s.index).tz_localize(None)
                 if len(df_s) >= 1 and df_s.index[-1] == latest_market_dt:
-                    if not is_intraday and sym != LIQUID_TICKER and len(df_s) > 252:
+                    if need_eod_scan and sym != LIQUID_TICKER and len(df_s) > 252:
                         stock_dfs[sym] = compute_indicators(df_s)
                     else:
                         stock_dfs[sym] = df_s
@@ -417,8 +419,7 @@ def run():
     # ==========================================
     # STEP A & B: EXECUTE MORNING OPEN ORDERS ONCE PER TRADING DAY
     # ==========================================
-    if state.get("last_open_exec_date") != latest_date_str:
-        # 1. Execute queued SELL orders at today's Open
+    if need_morning_exec:
         for sell_item in state.get("pending_sells", []):
             sym = sell_item["symbol"] if isinstance(sell_item, dict) else sell_item
             reason = sell_item.get("reason", "Signal_Exit") if isinstance(sell_item, dict) else "Signal_Exit"
@@ -463,7 +464,6 @@ def run():
                 f"<strong>SELL {sym.replace('.NS', '')}</strong> [{reason}]: {qty} qty @ ₹{today_open:,.2f} (Open) | Net P&amp;L: {fmt_pnl(net_pnl, ret_pct)}"
             )
 
-        # 2. Execute queued BUY orders at today's Open (redeeming LIQUIDCASE if needed)
         mtm_open = sum(
             p["qty"] * float(stock_dfs[s].iloc[-1]["Open"])
             for s, p in state["positions"].items()
@@ -538,7 +538,6 @@ def run():
                         f"<strong>BUY {sym.replace('.NS', '')}</strong>: {qty} qty @ ₹{today_open:,.2f} (Open) | Invested: ₹{buy_val:,.2f} | 3xATR Stop: ₹{atr_stop:,.2f}"
                     )
 
-        # 3. Park idle cash >= ₹5,000 into LIQUIDCASE only when a real ETF quote is available
         if state["cash"] >= MIN_LIQUID_PARK_RS and liq_open and liq_open > 0:
             investable_liq = state["cash"] - 50.0
             new_units = int(investable_liq // (liq_open * (1.0 + ETF_VAR_CHARGE_RATE / 2.0)))
@@ -558,16 +557,16 @@ def run():
         state["last_open_exec_date"] = latest_date_str
 
     # ==========================================
-    # STEP C: LIVE VALUATION & EOD SIGNAL SCAN
+    # STEP C: LIVE VALUATION & EOD FINALIZATION (IDEMPOTENT)
     # ==========================================
     current_ym = latest_market_dt.strftime("%Y-%m")
     next_bday_month = (latest_market_dt + pd.tseries.offsets.BDay(1)).strftime("%Y-%m")
     is_month_end_eod = (next_bday_month != current_ym)
-    is_initial_deploy = (state["last_processed_date"] is None) and DEPLOY_ON_FIRST_RUN
-    is_rebalance_eod = (not is_intraday) and (is_month_end_eod or is_initial_deploy) and (state.get("last_rebalance_month") != next_bday_month)
+    is_initial_deploy = (state["last_eod_scan_date"] is None) and DEPLOY_ON_FIRST_RUN
+    is_rebalance_eod = need_eod_scan and (is_month_end_eod or is_initial_deploy) and (state.get("last_rebalance_month") != next_bday_month)
 
     scored_list = []
-    if not is_intraday:
+    if need_eod_scan:
         for sym, df_s in stock_dfs.items():
             if sym == LIQUID_TICKER or "Date_OK" not in df_s.columns:
                 continue
@@ -617,7 +616,7 @@ def run():
             "unr_pct": unr_pct
         })
 
-        if not is_intraday and sym in stock_dfs and "SMA_200" in stock_dfs[sym].columns:
+        if need_eod_scan and sym in stock_dfs and "SMA_200" in stock_dfs[sym].columns:
             hit_200 = (sma200_val > 0) and (cmp_price < sma200_val)
             hit_12pct = (sma50_stop > 0) and (cmp_price < sma50_stop)
             hit_rank = is_rebalance_eod and (sym not in keep_top8)
@@ -629,19 +628,30 @@ def run():
                 tomorrow_sells.append({"symbol": sym, "reason": "Rank_Drop"})
 
     tomorrow_buys = []
-    if is_rebalance_eod:
-        for sc, sym, last in scored_list:
-            if sym in state["positions"] or np.isnan(last["ATR_14"]):
-                continue
-            tomorrow_buys.append({
-                "symbol": sym,
-                "signal_date": latest_date_str,
-                "prev_close": round(float(last["Close"]), 2),
-                "atr_stop": round(float(last["Close"]) - 3.0 * float(last["ATR_14"]), 2),
-                "sma50_stop": round(float(last["SMA_50"]) * 0.88, 2) if not np.isnan(last["SMA_50"]) else 0.0,
-                "sma200": round(float(last["SMA_200"]), 2) if not np.isnan(last["SMA_200"]) else 0.0,
-                "score": round(float(sc), 4)
-            })
+    if need_eod_scan:
+        if is_rebalance_eod:
+            for sc, sym, last in scored_list:
+                if sym in state["positions"] or np.isnan(last["ATR_14"]):
+                    continue
+                tomorrow_buys.append({
+                    "symbol": sym,
+                    "signal_date": latest_date_str,
+                    "prev_close": round(float(last["Close"]), 2),
+                    "atr_stop": round(float(last["Close"]) - 3.0 * float(last["ATR_14"]), 2),
+                    "sma50_stop": round(float(last["SMA_50"]) * 0.88, 2) if not np.isnan(last["SMA_50"]) else 0.0,
+                    "sma200": round(float(last["SMA_200"]), 2) if not np.isnan(last["SMA_200"]) else 0.0,
+                    "score": round(float(sc), 4)
+                })
+        state["pending_sells"] = tomorrow_sells
+        state["pending_buys"] = tomorrow_buys
+        state["last_eod_scan_date"] = latest_date_str
+        if is_rebalance_eod:
+            state["last_rebalance_month"] = next_bday_month
+    elif not is_intraday:
+        # Repeat run after market close: preserve already-queued next-session orders
+        tomorrow_sells = state.get("pending_sells", [])
+        tomorrow_buys = state.get("pending_buys", [])
+        is_rebalance_eod = len(tomorrow_buys) > 0
 
     liq_val = (state["liq_units"] * liq_close) if liq_close else state["liq_cost_basis"]
     total_equity = state["cash"] + holdings_val + liq_val
@@ -651,25 +661,23 @@ def run():
     nifty_eq = state["initial_capital"] * (latest_nifty_close / state["nifty_start_close"])
 
     if not is_intraday:
-        state["pending_sells"] = tomorrow_sells
-        state["pending_buys"] = tomorrow_buys
         state["last_processed_date"] = latest_date_str
-        if is_rebalance_eod:
-            state["last_rebalance_month"] = next_bday_month
-        state["equity_history"].append({
+        eq_entry = {
             "date": latest_date_str,
             "equity": round(total_equity, 2),
             "cash": round(state["cash"], 2),
             "liq_val": round(liq_val, 2),
             "nifty_eq": round(nifty_eq, 2),
             "open_slots": len(state["positions"])
-        })
+        }
+        state["equity_history"] = [e for e in state["equity_history"] if e.get("date") != latest_date_str]
+        state["equity_history"].append(eq_entry)
 
     save_state(state)
 
     short_date = latest_market_dt.strftime("%d %b")
-    mode_label = f"LIVE {ist_now.strftime('%H:%M')} IST" if is_intraday else "EOD CLOSE"
-    subject = f"FIP SC100 Trader - ₹{total_equity:,.2f} ({short_date}{' Live' if is_intraday else ''})"
+    mode_label = f"LIVE {ist_now.strftime('%H:%M')} IST" if is_intraday else f"FINAL EOD ({latest_date_str})"
+    subject = f"FIP SC100 Trader - ₹{total_equity:,.2f} ({short_date}{' Live' if is_intraday else ' EOD'})"
     overview = {
         "total_equity": total_equity,
         "cash": state["cash"],
