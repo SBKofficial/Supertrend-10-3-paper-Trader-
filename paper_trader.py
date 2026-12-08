@@ -15,7 +15,7 @@ import yfinance as yf
 warnings.filterwarnings("ignore")
 
 # ==========================================
-# 1. LOCKED STRATEGY PARAMETERS (v2.4 — 5 SLOTS + INTRADAY REFRESH)
+# 1. LOCKED STRATEGY PARAMETERS (v2.4 — 5 SLOTS + UNLIMITED REFRESH)
 # ==========================================
 INITIAL_CAPITAL = 50000.0
 MAX_SLOTS = 5
@@ -54,6 +54,7 @@ def load_state():
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             st = json.load(f)
             st.setdefault("last_open_exec_date", st.get("last_processed_date"))
+            st.setdefault("last_eod_scan_date", st.get("last_processed_date"))
             return st
     return {
         "initial_capital": INITIAL_CAPITAL,
@@ -61,6 +62,7 @@ def load_state():
         "realized_pnl": 0.0,
         "total_charges": 0.0,
         "last_open_exec_date": None,
+        "last_eod_scan_date": None,
         "last_processed_date": None,
         "nifty_start_close": None,
         "positions": {},
@@ -261,17 +263,17 @@ def build_email_html(mode_label, overview, pos_rows, executed_today, tomorrow_se
     if is_intraday:
         action_plan_html = """
         <p style="font-size:14px; color:#94a3b8; margin:6px 0;">
-            <em>Intraday Refresh Mode:</em> Morning open orders &amp; live CMP updated. New EOD Supertrend/ADX signals will be scanned after market close (5:57 PM IST).
+            <em>Market Open — Live CMP Refresh:</em> Portfolio values updated with latest prices. Final EOD close &amp; next-day signals will lock after market close (3:35 PM IST).
         </p>
         """
     else:
         sell_str = (
-            f'<span style="color:#ef4444; font-weight:600;">{", ".join(tomorrow_sells)}</span>'
+            f'<span style="color:#ef4444; font-weight:600;">{", ".join(s.replace(".NS", "") for s in tomorrow_sells)}</span>'
             if tomorrow_sells else "None"
         )
         free_slots_tomorrow = MAX_SLOTS - (active_slots - len(tomorrow_sells))
         if tomorrow_buys:
-            buy_names = ", ".join(b["symbol"] for b in tomorrow_buys)
+            buy_names = ", ".join(b["symbol"].replace(".NS", "") for b in tomorrow_buys)
             if free_slots_tomorrow <= 0:
                 status_note = f'<span style="color:#f59e0b; font-weight:600;">(Will be skipped tomorrow: {MAX_SLOTS}/{MAX_SLOTS} Slots Full)</span>'
             elif len(tomorrow_buys) > free_slots_tomorrow:
@@ -303,7 +305,7 @@ def build_email_html(mode_label, overview, pos_rows, executed_today, tomorrow_se
             <h3 style="font-size:16px; color:#f8fafc; margin-bottom:6px;">1. Active Stockwise Positions</h3>
             {positions_section}
 
-            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">2. Executed on {mode_label} (At Open)</h3>
+            <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">2. Executed Today (At Open)</h3>
             {executed_section}
 
             <h3 style="font-size:16px; color:#f8fafc; margin-top:22px; margin-bottom:6px;">3. Next Session Action Plan (At Open)</h3>
@@ -341,7 +343,7 @@ def send_email(subject, html_body):
 
 
 # ==========================================
-# 6. MAIN DAILY PAPER-TRADING ENGINE
+# 6. MAIN DAILY PAPER-TRADING ENGINE (IDEMPOTENT / UNLIMITED RUNS)
 # ==========================================
 def run():
     state = load_state()
@@ -349,6 +351,7 @@ def run():
     ist_now = datetime.now(timezone(timedelta(hours=5, minutes=30)))
     today_ist_str = ist_now.strftime("%Y-%m-%d")
     ist_mins = ist_now.hour * 60 + ist_now.minute
+    is_weekday = ist_now.weekday() < 5
 
     nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
     if nifty_df.empty:
@@ -364,32 +367,29 @@ def run():
     latest_date_str = latest_market_dt.strftime("%Y-%m-%d")
     latest_nifty_close = float(nifty_close_series.iloc[-1])
 
-    # Guard 1: Past trading dates (e.g., delayed overnight cron) are always finalized EOD
-    if latest_date_str < today_ist_str:
-        is_intraday = False
-    else:
-        if ist_mins < (9 * 60 + 20):
-            print(f"Pre-market ({ist_now.strftime('%H:%M')} IST). NSE opens at 09:15 IST. Exiting cleanly.")
-            return
-        is_intraday = ist_mins < (16 * 60)
-
-    # Guard 2: Strict forward-only date check (also skips NSE market holidays automatically)
-    if state["last_processed_date"] and latest_date_str <= state["last_processed_date"]:
-        print(f"Skipping {latest_date_str}: EOD already finalized up to {state['last_processed_date']}.")
-        return
+    # Market is LIVE only on weekdays between 09:15 IST and 15:35 IST when today's session bar is active
+    market_is_open = (
+        is_weekday
+        and (latest_date_str == today_ist_str)
+        and ((9 * 60 + 15) <= ist_mins <= (15 * 60 + 35))
+    )
+    is_intraday = market_is_open
 
     if state["nifty_start_close"] is None:
         state["nifty_start_close"] = latest_nifty_close
 
-    # Fast 2-sec fetch in Intraday Mode; full 100-stock fetch in EOD Mode
-    if is_intraday:
-        queued_syms = list(state.get("pending_sells", [])) + [b["symbol"] for b in state.get("pending_buys", [])]
-        all_symbols = sorted(list(set(list(state["positions"].keys()) + queued_syms)))
-        dl_period = "5d"
-    else:
+    need_morning_exec = (state.get("last_open_exec_date") != latest_date_str)
+    need_eod_scan = (not is_intraday) and (state.get("last_eod_scan_date") != latest_date_str)
+
+    # Fetch full 100-stock universe only when scanning new EOD signals; otherwise fetch held + queued symbols fast
+    if need_eod_scan:
         tickers = get_constituents()
         all_symbols = sorted(list(set(tickers + list(state["positions"].keys()))))
         dl_period = "6mo"
+    else:
+        queued_syms = list(state.get("pending_sells", [])) + [b["symbol"] for b in state.get("pending_buys", [])]
+        all_symbols = sorted(list(set(list(state["positions"].keys()) + queued_syms)))
+        dl_period = "5d"
 
     stock_dfs = {}
     if all_symbols:
@@ -400,7 +400,7 @@ def run():
                 df_s = df_s.dropna(subset=["Open", "High", "Low", "Close"])
                 df_s.index = pd.to_datetime(df_s.index).tz_localize(None)
                 if len(df_s) >= 1 and df_s.index[-1] == latest_market_dt:
-                    if not is_intraday and len(df_s) > 40:
+                    if need_eod_scan and len(df_s) > 40:
                         stock_dfs[sym] = compute_indicators(df_s, ST_PERIOD, ST_MULTIPLIER, ADX_PERIOD)
                     else:
                         stock_dfs[sym] = df_s
@@ -412,8 +412,7 @@ def run():
     # ==========================================
     # STEP A & B: EXECUTE MORNING OPEN ORDERS ONCE PER TRADING DAY
     # ==========================================
-    if state.get("last_open_exec_date") != latest_date_str:
-        # 1. Execute queued SELL orders at today's Open
+    if need_morning_exec:
         for sym in state.get("pending_sells", []):
             if sym not in state["positions"] or sym not in stock_dfs:
                 continue
@@ -455,7 +454,6 @@ def run():
                 f"<strong>SELL {sym.replace('.NS', '')}</strong>: {qty} qty @ ₹{today_open:,.2f} (Open) | Net P&amp;L: {fmt_pnl(net_pnl, ret_pct)}"
             )
 
-        # 2. Execute queued BUY orders at today's Open
         mtm_open = sum(
             p["qty"] * float(stock_dfs[s].iloc[-1]["Open"])
             for s, p in state["positions"].items()
@@ -512,13 +510,12 @@ def run():
                     f"<span style='color:#f59e0b;'>SKIPPED BUY {sym.replace('.NS', '')}</span>: Share price (₹{today_open:,.2f}) exceeds slot budget (₹{slot_budget:,.2f})"
                 )
 
-        # Clear morning queue and mark today's open orders completed
         state["pending_sells"] = []
         state["pending_buys"] = []
         state["last_open_exec_date"] = latest_date_str
 
     # ==========================================
-    # STEP C: LIVE VALUATION & EOD SIGNAL SCAN
+    # STEP C: LIVE VALUATION & EOD FINALIZATION (IDEMPOTENT)
     # ==========================================
     pos_rows = []
     holdings_val = 0.0
@@ -544,13 +541,12 @@ def run():
             "unr_pct": unr_pct
         })
 
-        # Evaluate Supertrend exit ONLY after market close (EOD Mode)
-        if not is_intraday and sym in stock_dfs and "ST_Dir" in stock_dfs[sym].columns:
+        if need_eod_scan and sym in stock_dfs and "ST_Dir" in stock_dfs[sym].columns:
             if int(stock_dfs[sym].iloc[-1]["ST_Dir"]) == -1:
                 tomorrow_sells.append(sym)
 
     tomorrow_buys = []
-    if not is_intraday:
+    if need_eod_scan:
         for sym, df_s in stock_dfs.items():
             if sym in state["positions"] or "ST_Dir" not in df_s.columns:
                 continue
@@ -572,30 +568,38 @@ def run():
                 })
         tomorrow_buys.sort(reverse=True, key=lambda x: x["adx_slope"])
 
+        state["pending_sells"] = tomorrow_sells
+        state["pending_buys"] = tomorrow_buys
+        state["last_eod_scan_date"] = latest_date_str
+    elif not is_intraday:
+        # Repeat run after market close: keep already-computed next-session queue intact
+        tomorrow_sells = state.get("pending_sells", [])
+        tomorrow_buys = state.get("pending_buys", [])
+
     total_equity = state["cash"] + holdings_val
     unrealized_pnl = holdings_val - total_invested
     total_ret_pct = ((total_equity - state["initial_capital"]) / state["initial_capital"]) * 100.0
     nifty_ret_pct = ((latest_nifty_close - state["nifty_start_close"]) / state["nifty_start_close"]) * 100.0
     nifty_eq = state["initial_capital"] * (latest_nifty_close / state["nifty_start_close"])
 
-    # Finalize EOD queues, equity_history, and last_processed_date ONLY after 4:00 PM IST
     if not is_intraday:
-        state["pending_sells"] = tomorrow_sells
-        state["pending_buys"] = tomorrow_buys
         state["last_processed_date"] = latest_date_str
-        state["equity_history"].append({
+        eq_entry = {
             "date": latest_date_str,
             "equity": round(total_equity, 2),
             "cash": round(state["cash"], 2),
             "nifty_eq": round(nifty_eq, 2),
             "open_slots": len(state["positions"])
-        })
+        }
+        # Upsert today's EOD entry so repeat runs update rather than duplicate
+        state["equity_history"] = [e for e in state["equity_history"] if e.get("date") != latest_date_str]
+        state["equity_history"].append(eq_entry)
 
     save_state(state)
 
     short_date = latest_market_dt.strftime("%d %b")
-    mode_label = f"LIVE {ist_now.strftime('%H:%M')} IST" if is_intraday else "EOD CLOSE"
-    subject = f"Algo Trader - ₹{total_equity:,.2f} ({short_date}{' Live' if is_intraday else ''})"
+    mode_label = f"LIVE {ist_now.strftime('%H:%M')} IST" if is_intraday else f"FINAL EOD ({latest_date_str})"
+    subject = f"Algo Trader - ₹{total_equity:,.2f} ({short_date}{' Live' if is_intraday else ' EOD'})"
     overview = {
         "total_equity": total_equity,
         "cash": state["cash"],
