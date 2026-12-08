@@ -1,158 +1,58 @@
 {
   "initial_capital": 50000.0,
-  "cash": 97.00600000000122,
-  "liq_units": 499,
-  "liq_cost_basis": 49900.0,
-  "realized_pnl": 0.0,
-  "total_charges": 2.994,
-  "last_open_exec_date": "2026-12-04",
+  "cash": 83.37200188575844,
+  "liq_units": 58,
+  "liq_cost_basis": 5800.0,
+  "realized_pnl": 7558.315578225554,
+  "total_charges": 82.79828719192506,
+  "last_open_exec_date": "2026-12-08",
   "last_processed_date": "2026-12-04",
   "last_rebalance_month": "2026-12",
   "nifty_start_close": 25698.900390625,
-  "positions": {},
-  "pending_sells": [],
-  "pending_buys": [
-    {
-      "symbol": "CUPID.NS",
+  "positions": {
+    "ANANDRATHI.NS": {
       "signal_date": "2026-12-04",
-      "prev_close": 439.9,
-      "atr_stop": 390.21,
-      "score": 3.0536
+      "entry_date": "2026-12-08",
+      "entry_price": 2436.0,
+      "qty": 4,
+      "invested": 9744.0,
+      "buy_charge": 10.86
     },
-    {
-      "symbol": "ANANDRATHI.NS",
+    "WELCORP.NS": {
       "signal_date": "2026-12-04",
-      "prev_close": 2436.0,
-      "atr_stop": 2328.4,
-      "score": 0.9341
+      "entry_date": "2026-12-08",
+      "entry_price": 2391.5,
+      "qty": 4,
+      "invested": 9566.0,
+      "buy_charge": 10.67
     },
-    {
-      "symbol": "WELCORP.NS",
+    "GESHIP.NS": {
       "signal_date": "2026-12-04",
-      "prev_close": 2335.0,
-      "atr_stop": 2015.61,
-      "score": 0.3303
+      "entry_date": "2026-12-08",
+      "entry_price": 1722.7,
+      "qty": 6,
+      "invested": 10336.2,
+      "buy_charge": 11.52
     },
-    {
-      "symbol": "ACUTAAS.NS",
+    "URBANCO.NS": {
       "signal_date": "2026-12-04",
-      "prev_close": 4179.9,
-      "atr_stop": 3748.13,
-      "score": 0.1675
+      "entry_date": "2026-12-08",
+      "entry_price": 189.7,
+      "qty": 61,
+      "invested": 11571.7,
+      "buy_charge": 12.9
     },
-    {
-      "symbol": "SAILIFE.NS",
+    "GLAND.NS": {
       "signal_date": "2026-12-04",
-      "prev_close": 1864.8,
-      "atr_stop": 1674.86,
-      "score": 0.1497
-    },
-    {
-      "symbol": "GESHIP.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1683.7,
-      "atr_stop": 1527.47,
-      "score": 0.107
-    },
-    {
-      "symbol": "URBANCO.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 197.42,
-      "atr_stop": 170.39,
-      "score": 0.0976
-    },
-    {
-      "symbol": "GLAND.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 3438.4,
-      "atr_stop": 3160.53,
-      "score": 0.0594
-    },
-    {
-      "symbol": "REDINGTON.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 310.2,
-      "atr_stop": 265.46,
-      "score": 0.0491
-    },
-    {
-      "symbol": "KARURVYSYA.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 327.5,
-      "atr_stop": 285.18,
-      "score": 0.0464
-    },
-    {
-      "symbol": "PPLPHARMA.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 249.01,
-      "atr_stop": 222.04,
-      "score": 0.0434
-    },
-    {
-      "symbol": "PNBHOUSING.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1162.8,
-      "atr_stop": 1051.75,
-      "score": 0.0404
-    },
-    {
-      "symbol": "ATHERENERG.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1947.0,
-      "atr_stop": 1744.46,
-      "score": 0.0374
-    },
-    {
-      "symbol": "CHENNPETRO.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1282.4,
-      "atr_stop": 1117.81,
-      "score": 0.0324
-    },
-    {
-      "symbol": "CEMPRO.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1281.6,
-      "atr_stop": 1107.16,
-      "score": 0.0286
-    },
-    {
-      "symbol": "LALPATHLAB.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1991.0,
-      "atr_stop": 1804.2,
-      "score": 0.0243
-    },
-    {
-      "symbol": "SYRMA.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1608.3,
-      "atr_stop": 1420.5,
-      "score": 0.0205
-    },
-    {
-      "symbol": "RBLBANK.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 408.9,
-      "atr_stop": 372.84,
-      "score": 0.0168
-    },
-    {
-      "symbol": "NUVAMA.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1822.6,
-      "atr_stop": 1612.61,
-      "score": 0.0164
-    },
-    {
-      "symbol": "AEGISLOG.NS",
-      "signal_date": "2026-12-04",
-      "prev_close": 1399.5,
-      "atr_stop": 1204.92,
-      "score": 0.0164
+      "entry_date": "2026-12-08",
+      "entry_price": 3465.5,
+      "qty": 3,
+      "invested": 10396.5,
+      "buy_charge": 11.59
     }
-  ],
+  },
+  "pending_sells": [],
+  "pending_buys": [],
   "equity_history": [
     {
       "date": "2026-12-04",
