@@ -30,7 +30,14 @@ jobs:
           EMAIL_USER: ${{ secrets.EMAIL_USER }}
           EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
           EMAIL_RECEIVERS: ${{ secrets.EMAIL_RECEIVERS }}
-        run: python paper_trader.py fip_paper_trader.py
+        run: python paper_trader.py
+
+      - name: Run Supertrend + ADX paper trader
+        env:
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          EMAIL_RECEIVERS: ${{ secrets.EMAIL_RECEIVERS }}
+        run: python fip_paper_trader.py
 
       - name: Commit updated ledgers & trade histories
         run: |
