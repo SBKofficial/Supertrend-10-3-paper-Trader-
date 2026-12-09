@@ -91,8 +91,35 @@ def append_trade_csv(record):
 
 
 # ==========================================
-# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS & LIQUID ETF PRICE
+# 3. FAST NSE SESSION DETECTOR, CONSTITUENTS & LIQUID ETF PRICE
 # ==========================================
+def get_latest_nse_session():
+    probes = ["RELIANCE.NS", "HDFCBANK.NS", "TCS.NS", "^NSEI"]
+    raw = yf.download(probes, period="10d", group_by="ticker", auto_adjust=False, progress=False, threads=True)
+    if raw.empty:
+        return None, None
+
+    latest_dt = None
+    for sym in probes:
+        try:
+            s = raw[sym]["Close"].dropna() if isinstance(raw.columns, pd.MultiIndex) else raw["Close"].dropna()
+            s.index = pd.to_datetime(s.index).tz_localize(None)
+            if len(s) > 0 and (latest_dt is None or s.index[-1] > latest_dt):
+                latest_dt = s.index[-1]
+        except Exception:
+            continue
+
+    nifty_close = None
+    try:
+        ns = raw["^NSEI"]["Close"].dropna() if isinstance(raw.columns, pd.MultiIndex) else raw["Close"].dropna()
+        if len(ns) > 0:
+            nifty_close = float(ns.iloc[-1])
+    except Exception:
+        pass
+
+    return latest_dt, nifty_close
+
+
 def get_constituents():
     url = "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap100list.csv"
     headers = {
@@ -350,7 +377,7 @@ def send_email(subject, html_body):
 
 
 # ==========================================
-# 6. MAIN DAILY PAPER-TRADING ENGINE (IDEMPOTENT / UNLIMITED RUNS)
+# 6. MAIN DAILY PAPER-TRADING ENGINE (FAST + IDEMPOTENT)
 # ==========================================
 def run():
     state = load_state()
@@ -360,30 +387,23 @@ def run():
     ist_mins = ist_now.hour * 60 + ist_now.minute
     is_weekday = ist_now.weekday() < 5
 
-    nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
-    if nifty_df.empty:
-        print("No Nifty data returned; exiting.")
+    latest_market_dt, latest_nifty_close = get_latest_nse_session()
+    if latest_market_dt is None:
+        print("No NSE session data returned; exiting.")
         return
-    if isinstance(nifty_df.columns, pd.MultiIndex):
-        nifty_close_series = nifty_df["Close"]["^NSEI"].dropna()
-    else:
-        nifty_close_series = nifty_df["Close"].dropna()
 
-    nifty_close_series.index = pd.to_datetime(nifty_close_series.index).tz_localize(None)
-    latest_market_dt = nifty_close_series.index[-1]
     latest_date_str = latest_market_dt.strftime("%Y-%m-%d")
-    latest_nifty_close = float(nifty_close_series.iloc[-1])
+    if state["nifty_start_close"] is None and latest_nifty_close is not None:
+        state["nifty_start_close"] = latest_nifty_close
+    if latest_nifty_close is None:
+        latest_nifty_close = state["nifty_start_close"] or 1.0
 
-    # Market is LIVE only on weekdays between 09:15 IST and 15:35 IST when today's session bar is active
     market_is_open = (
         is_weekday
         and (latest_date_str == today_ist_str)
         and ((9 * 60 + 15) <= ist_mins <= (15 * 60 + 35))
     )
     is_intraday = market_is_open
-
-    if state["nifty_start_close"] is None:
-        state["nifty_start_close"] = latest_nifty_close
 
     need_morning_exec = (state.get("last_open_exec_date") != latest_date_str)
     need_eod_scan = (not is_intraday) and (state.get("last_eod_scan_date") != latest_date_str)
@@ -399,7 +419,7 @@ def run():
 
     stock_dfs = {}
     if all_symbols:
-        raw = yf.download(all_symbols, period=dl_period, group_by="ticker", auto_adjust=False, progress=False)
+        raw = yf.download(all_symbols, period=dl_period, group_by="ticker", auto_adjust=False, progress=False, threads=True)
         for sym in all_symbols:
             try:
                 df_s = raw[sym] if isinstance(raw.columns, pd.MultiIndex) else raw
@@ -416,9 +436,6 @@ def run():
     liq_open, liq_close = get_liquidcase_prices(stock_dfs)
     executed_today = []
 
-    # ==========================================
-    # STEP A & B: EXECUTE MORNING OPEN ORDERS ONCE PER TRADING DAY
-    # ==========================================
     if need_morning_exec:
         for sell_item in state.get("pending_sells", []):
             sym = sell_item["symbol"] if isinstance(sell_item, dict) else sell_item
@@ -556,9 +573,6 @@ def run():
         state["pending_buys"] = []
         state["last_open_exec_date"] = latest_date_str
 
-    # ==========================================
-    # STEP C: LIVE VALUATION & EOD FINALIZATION (IDEMPOTENT)
-    # ==========================================
     current_ym = latest_market_dt.strftime("%Y-%m")
     next_bday_month = (latest_market_dt + pd.tseries.offsets.BDay(1)).strftime("%Y-%m")
     is_month_end_eod = (next_bday_month != current_ym)
@@ -648,7 +662,6 @@ def run():
         if is_rebalance_eod:
             state["last_rebalance_month"] = next_bday_month
     elif not is_intraday:
-        # Repeat run after market close: preserve already-queued next-session orders
         tomorrow_sells = state.get("pending_sells", [])
         tomorrow_buys = state.get("pending_buys", [])
         is_rebalance_eod = len(tomorrow_buys) > 0
@@ -696,3 +709,4 @@ def run():
 
 if __name__ == "__main__":
     run()
+               
