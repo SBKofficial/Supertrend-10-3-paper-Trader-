@@ -56,6 +56,7 @@ def load_state():
             st = json.load(f)
             st.setdefault("last_open_exec_date", st.get("last_processed_date"))
             st.setdefault("last_eod_scan_date", st.get("last_processed_date"))
+            st.setdefault("last_nifty_close", st.get("nifty_start_close"))
             return st
     return {
         "initial_capital": INITIAL_CAPITAL,
@@ -66,6 +67,7 @@ def load_state():
         "last_eod_scan_date": None,
         "last_processed_date": None,
         "nifty_start_close": None,
+        "last_nifty_close": None,
         "positions": {},
         "pending_sells": [],
         "pending_buys": [],
@@ -85,7 +87,7 @@ def append_trade_csv(record):
 
 
 # ==========================================
-# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS
+# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS & NIFTY FALLBACK
 # ==========================================
 def get_constituents():
     url = "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap100list.csv"
@@ -106,7 +108,37 @@ def get_constituents():
 
     if os.path.exists(CONSTITUENTS_CSV):
         return pd.read_csv(CONSTITUENTS_CSV)["Symbol"].dropna().tolist()
-    return []
+
+    fallback = [
+        "ANGELONE", "CDSL", "MCX", "IIFL", "RBLBANK", "IDBI", "POONAWALLA", "PNBHOUSING",
+        "KARURVYSYA", "MANAPPURAM", "CAMS", "KFINTECH", "FIVESTAR", "WELCORP", "SONACOMS",
+        "GLAND", "NAVINFLUOR", "LAURUSLABS", "NATCOPHARM", "PPLPHARMA", "NH", "LALPATHLAB",
+        "ASTERDM", "MEDANTA", "RADICO", "DEVYANI", "JUBLFOOD", "WESTLIFE", "PVRINOX",
+        "BRIGADE", "SOBHA", "ANANTRAJ", "CESC", "RPOWER", "INOXWIND", "SUZLON",
+        "GRSE", "DATAPATTNS", "BEML", "KEC", "KPIL", "RITES", "RAILTEL", "IRCON",
+        "HINDCOPPER", "NATIONALUM", "NMDC", "GESHIP", "AEGISLOG", "GSPL", "MGL", "IGL",
+        "MRPL", "CASTROLIND", "CHAMBLFERT", "AARTIIND", "HSCL", "PCBL", "DEEPAKNTR",
+        "AFFLE", "KPITTECH", "NEWGEN", "BSOFT", "FSL", "REDINGTON", "AMBER", "PGEL",
+        "BLUESTARCO", "CROMPTON", "WHIRLPOOL", "BATAINDIA", "CENTURYPLY", "KAJARIACER",
+        "JBMA", "RKFORGE", "EXIDEIND", "ARE&M", "APOLLOTYRE", "CEATLTD", "FORCEMOT",
+        "ACE", "JWL", "TITAGARH", "FINCABLES", "HFCL", "ITI", "TEJASNET", "TRITURBINE",
+        "APARINDS", "ELGIEQUIP", "KAYNES", "SYRMA", "NUVAMA", "360ONE", "MOTILALOFS"
+    ]
+    symbols = [f"{s}.NS" for s in fallback]
+    pd.DataFrame({"Symbol": symbols}).to_csv(CONSTITUENTS_CSV, index=False)
+    return symbols
+
+
+def get_fallback_nifty():
+    try:
+        nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
+        if not nifty_df.empty:
+            ns = nifty_df["Close"]["^NSEI"].dropna() if isinstance(nifty_df.columns, pd.MultiIndex) else nifty_df["Close"].dropna()
+            ns.index = pd.to_datetime(ns.index).tz_localize(None)
+            return ns.index[-1].strftime("%Y-%m-%d"), float(ns.iloc[-1])
+    except Exception:
+        pass
+    return None, None
 
 
 # ==========================================
@@ -339,24 +371,26 @@ def run():
     # 1. Try Direct NSE Feed First (Live API + Official UDiFF EOD Bhavcopy)
     latest_date_str, latest_nifty_close, nse_quotes, feed_src = get_direct_nse_feed()
 
-    # Fallback to Yahoo if NSE blocked runner IP
+    if not latest_date_str or not latest_nifty_close or latest_nifty_close <= 0:
+        yf_date, yf_nifty = get_fallback_nifty()
+        if not latest_date_str:
+            latest_date_str = yf_date
+        if (not latest_nifty_close or latest_nifty_close <= 0) and yf_nifty:
+            latest_nifty_close = yf_nifty
+
     if not latest_date_str:
-        nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
-        if nifty_df.empty:
-            print("No NSE or Yahoo data returned; exiting.")
-            return
-        ns = nifty_df["Close"]["^NSEI"].dropna() if isinstance(nifty_df.columns, pd.MultiIndex) else nifty_df["Close"].dropna()
-        ns.index = pd.to_datetime(ns.index).tz_localize(None)
-        latest_date_str = ns.index[-1].strftime("%Y-%m-%d")
-        latest_nifty_close = float(ns.iloc[-1])
+        print("No NSE or Yahoo data returned; exiting.")
+        return
 
     latest_market_dt = pd.to_datetime(latest_date_str)
     print(f"Session Date: {latest_date_str} | Source: {feed_src} | NSE Quotes Loaded: {len(nse_quotes)}")
 
-    if state["nifty_start_close"] is None and latest_nifty_close:
+    if state["nifty_start_close"] is None and latest_nifty_close and latest_nifty_close > 0:
         state["nifty_start_close"] = latest_nifty_close
-    if not latest_nifty_close:
-        latest_nifty_close = state["nifty_start_close"] or 1.0
+    if latest_nifty_close and latest_nifty_close > 0:
+        state["last_nifty_close"] = latest_nifty_close
+    else:
+        latest_nifty_close = state.get("last_nifty_close") or state["nifty_start_close"] or 1.0
 
     market_is_open = (
         is_weekday
