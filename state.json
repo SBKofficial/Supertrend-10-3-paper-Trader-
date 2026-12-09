@@ -3,7 +3,7 @@
   "cash": 1242.3983319110102,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-09",
+  "last_open_exec_date": "2026-12-08",
   "last_processed_date": "2026-12-08",
   "nifty_start_close": 25841.05078125,
   "positions": {
@@ -102,7 +102,7 @@
     },
     {
       "date": "2026-12-08",
-      "equity": 49945.7,
+      "equity": 51209.1,
       "cash": 1242.4,
       "nifty_eq": 50182.46,
       "open_slots": 5

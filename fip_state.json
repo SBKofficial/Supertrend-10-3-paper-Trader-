@@ -5,7 +5,7 @@
   "liq_cost_basis": 49860.99987030029,
   "realized_pnl": 0.0,
   "total_charges": 2.991659992218018,
-  "last_open_exec_date": "2026-12-09",
+  "last_open_exec_date": "2026-12-08",
   "last_eod_scan_date": "2026-12-08",
   "last_processed_date": "2026-12-08",
   "last_rebalance_month": "2026-12",
@@ -24,9 +24,9 @@
     },
     {
       "date": "2026-12-08",
-      "equity": 49988.51,
+      "equity": 49992.76,
       "cash": 136.01,
-      "liq_val": 49852.5,
+      "liq_val": 49856.75,
       "nifty_eq": 49928.86,
       "open_slots": 0
     }
