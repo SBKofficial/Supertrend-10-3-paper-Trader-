@@ -11,6 +11,7 @@ import requests
 import numpy as np
 import pandas as pd
 import yfinance as yf
+from nse_direct import get_direct_nse_feed
 
 warnings.filterwarnings("ignore")
 
@@ -91,35 +92,8 @@ def append_trade_csv(record):
 
 
 # ==========================================
-# 3. FAST NSE SESSION DETECTOR, CONSTITUENTS & LIQUID ETF PRICE
+# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS & LIQUID ETF PRICE
 # ==========================================
-def get_latest_nse_session():
-    probes = ["RELIANCE.NS", "HDFCBANK.NS", "TCS.NS", "^NSEI"]
-    raw = yf.download(probes, period="10d", group_by="ticker", auto_adjust=False, progress=False, threads=True)
-    if raw.empty:
-        return None, None
-
-    latest_dt = None
-    for sym in probes:
-        try:
-            s = raw[sym]["Close"].dropna() if isinstance(raw.columns, pd.MultiIndex) else raw["Close"].dropna()
-            s.index = pd.to_datetime(s.index).tz_localize(None)
-            if len(s) > 0 and (latest_dt is None or s.index[-1] > latest_dt):
-                latest_dt = s.index[-1]
-        except Exception:
-            continue
-
-    nifty_close = None
-    try:
-        ns = raw["^NSEI"]["Close"].dropna() if isinstance(raw.columns, pd.MultiIndex) else raw["Close"].dropna()
-        if len(ns) > 0:
-            nifty_close = float(ns.iloc[-1])
-    except Exception:
-        pass
-
-    return latest_dt, nifty_close
-
-
 def get_constituents():
     url = "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap100list.csv"
     headers = {
@@ -297,7 +271,7 @@ def build_email_html(mode_label, overview, pos_rows, executed_today, tomorrow_se
     if is_intraday:
         action_plan_html = """
         <p style="font-size:14px; color:#94a3b8; margin:6px 0;">
-            <em>Market Open — Live CMP Refresh:</em> Portfolio values updated with latest prices. Final EOD close, daily SMA stops &amp; monthly FIP ranks will lock after market close (3:35 PM IST).
+            <em>Market Open — Direct NSE Live CMP Refresh:</em> Portfolio values updated with live NSE prices. Final EOD close, daily SMA stops &amp; monthly FIP ranks will lock after market close (3:35 PM IST).
         </p>
         """
     else:
@@ -377,7 +351,7 @@ def send_email(subject, html_body):
 
 
 # ==========================================
-# 6. MAIN DAILY PAPER-TRADING ENGINE (FAST + IDEMPOTENT)
+# 6. MAIN DAILY PAPER-TRADING ENGINE (DIRECT NSE + IDEMPOTENT)
 # ==========================================
 def run():
     state = load_state()
@@ -387,15 +361,25 @@ def run():
     ist_mins = ist_now.hour * 60 + ist_now.minute
     is_weekday = ist_now.weekday() < 5
 
-    latest_market_dt, latest_nifty_close = get_latest_nse_session()
-    if latest_market_dt is None:
-        print("No NSE session data returned; exiting.")
-        return
+    # 1. Direct NSE Feed First (Live API + Official UDiFF EOD Bhavcopy)
+    latest_date_str, latest_nifty_close, nse_quotes, feed_src = get_direct_nse_feed()
 
-    latest_date_str = latest_market_dt.strftime("%Y-%m-%d")
-    if state["nifty_start_close"] is None and latest_nifty_close is not None:
+    if not latest_date_str:
+        nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
+        if nifty_df.empty:
+            print("No NSE or Yahoo data returned; exiting.")
+            return
+        ns = nifty_df["Close"]["^NSEI"].dropna() if isinstance(nifty_df.columns, pd.MultiIndex) else nifty_df["Close"].dropna()
+        ns.index = pd.to_datetime(ns.index).tz_localize(None)
+        latest_date_str = ns.index[-1].strftime("%Y-%m-%d")
+        latest_nifty_close = float(ns.iloc[-1])
+
+    latest_market_dt = pd.to_datetime(latest_date_str)
+    print(f"FIP Session Date: {latest_date_str} | Source: {feed_src} | NSE Quotes Loaded: {len(nse_quotes)}")
+
+    if state["nifty_start_close"] is None and latest_nifty_close:
         state["nifty_start_close"] = latest_nifty_close
-    if latest_nifty_close is None:
+    if not latest_nifty_close:
         latest_nifty_close = state["nifty_start_close"] or 1.0
 
     market_is_open = (
@@ -425,6 +409,20 @@ def run():
                 df_s = raw[sym] if isinstance(raw.columns, pd.MultiIndex) else raw
                 df_s = df_s.dropna(subset=["Open", "High", "Low", "Close", "Volume"])
                 df_s.index = pd.to_datetime(df_s.index).tz_localize(None)
+
+                # Upsert today's official NSE candle directly onto historical DataFrame
+                if sym in nse_quotes:
+                    q = nse_quotes[sym]
+                    new_row = pd.DataFrame([{
+                        "Open": q["Open"],
+                        "High": q["High"],
+                        "Low": q["Low"],
+                        "Close": q["Close"],
+                        "Volume": q["Volume"],
+                    }], index=[latest_market_dt])
+                    df_s = df_s[df_s.index < latest_market_dt]
+                    df_s = pd.concat([df_s, new_row])
+
                 if len(df_s) >= 1 and df_s.index[-1] == latest_market_dt:
                     if need_eod_scan and sym != LIQUID_TICKER and len(df_s) > 252:
                         stock_dfs[sym] = compute_indicators(df_s)
@@ -708,5 +706,5 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    run()    
                
