@@ -576,7 +576,7 @@ def run():
     current_ym = latest_market_dt.strftime("%Y-%m")
     next_bday_month = (latest_market_dt + pd.tseries.offsets.BDay(1)).strftime("%Y-%m")
     is_month_end_eod = (next_bday_month != current_ym)
-    is_initial_deploy = (state["last_eod_scan_date"] is None) and DEPLOY_ON_FIRST_RUN
+    is_initial_deploy = (len(state["positions"]) == 0 and len(state.get("pending_buys", [])) == 0) and DEPLOY_ON_FIRST_RUN
     is_rebalance_eod = need_eod_scan and (is_month_end_eod or is_initial_deploy) and (state.get("last_rebalance_month") != next_bday_month)
 
     scored_list = []
