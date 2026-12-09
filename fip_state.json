@@ -12,7 +12,215 @@
   "nifty_start_close": 25972.30078125,
   "positions": {},
   "pending_sells": [],
-  "pending_buys": [],
+  "pending_buys": [
+    {
+      "symbol": "CUPID.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 469.5,
+      "atr_stop": 415.24,
+      "sma50_stop": 313.32,
+      "sma200": 216.32,
+      "score": 2.7226
+    },
+    {
+      "symbol": "ANANDRATHI.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 2449.5,
+      "atr_stop": 2347.37,
+      "sma50_stop": 2005.63,
+      "sma200": 1979.08,
+      "score": 1.0995
+    },
+    {
+      "symbol": "WELCORP.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 2374.3,
+      "atr_stop": 2081.29,
+      "sma50_stop": 2139.33,
+      "sma200": 1722.23,
+      "score": 0.4255
+    },
+    {
+      "symbol": "JYOTICNC.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 1196.1,
+      "atr_stop": 1062.62,
+      "sma50_stop": 908.38,
+      "sma200": 859.27,
+      "score": 0.1782
+    },
+    {
+      "symbol": "ACUTAAS.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 4350.0,
+      "atr_stop": 3928.32,
+      "sma50_stop": 3233.41,
+      "sma200": 3102.09,
+      "score": 0.1626
+    },
+    {
+      "symbol": "GLAND.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 3489.9,
+      "atr_stop": 3220.72,
+      "sma50_stop": 2785.1,
+      "sma200": 2475.85,
+      "score": 0.1243
+    },
+    {
+      "symbol": "SAILIFE.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 2004.2,
+      "atr_stop": 1804.63,
+      "sma50_stop": 1455.0,
+      "sma200": 1318.18,
+      "score": 0.1185
+    },
+    {
+      "symbol": "GESHIP.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 1725.9,
+      "atr_stop": 1548.62,
+      "sma50_stop": 1363.71,
+      "sma200": 1452.43,
+      "score": 0.1171
+    },
+    {
+      "symbol": "URBANCO.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 186.9,
+      "atr_stop": 160.65,
+      "sma50_stop": 144.24,
+      "sma200": 141.95,
+      "score": 0.1064
+    },
+    {
+      "symbol": "LALPATHLAB.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 2045.9,
+      "atr_stop": 1866.42,
+      "sma50_stop": 1722.19,
+      "sma200": 1713.14,
+      "score": 0.084
+    },
+    {
+      "symbol": "PPLPHARMA.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 257.88,
+      "atr_stop": 231.3,
+      "sma50_stop": 196.84,
+      "sma200": 187.65,
+      "score": 0.0826
+    },
+    {
+      "symbol": "KARURVYSYA.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 340.6,
+      "atr_stop": 297.18,
+      "sma50_stop": 310.15,
+      "sma200": 319.36,
+      "score": 0.0721
+    },
+    {
+      "symbol": "REDINGTON.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 324.0,
+      "atr_stop": 278.8,
+      "sma50_stop": 314.34,
+      "sma200": 294.72,
+      "score": 0.056
+    },
+    {
+      "symbol": "TDPOWERSYS.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 682.75,
+      "atr_stop": 580.92,
+      "sma50_stop": 612.94,
+      "sma200": 612.83,
+      "score": 0.0438
+    },
+    {
+      "symbol": "ATHERENERG.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 2006.0,
+      "atr_stop": 1800.27,
+      "sma50_stop": 1503.97,
+      "sma200": 1244.47,
+      "score": 0.0399
+    },
+    {
+      "symbol": "RBLBANK.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 416.0,
+      "atr_stop": 379.46,
+      "sma50_stop": 340.4,
+      "sma200": 360.68,
+      "score": 0.0368
+    },
+    {
+      "symbol": "PNBHOUSING.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 1140.0,
+      "atr_stop": 1034.74,
+      "sma50_stop": 997.1,
+      "sma200": 1041.06,
+      "score": 0.0368
+    },
+    {
+      "symbol": "SYRMA.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 1660.6,
+      "atr_stop": 1472.08,
+      "sma50_stop": 1394.62,
+      "sma200": 1283.98,
+      "score": 0.0229
+    },
+    {
+      "symbol": "CEMPRO.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 1248.2,
+      "atr_stop": 1080.09,
+      "sma50_stop": 1106.87,
+      "sma200": 1084.21,
+      "score": 0.0224
+    },
+    {
+      "symbol": "AEGISLOG.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 1386.5,
+      "atr_stop": 1206.87,
+      "sma50_stop": 1134.54,
+      "sma200": 1052.31,
+      "score": 0.0162
+    },
+    {
+      "symbol": "CHENNPETRO.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 1235.2,
+      "atr_stop": 1084.06,
+      "sma50_stop": 1254.65,
+      "sma200": 1218.74,
+      "score": 0.0114
+    },
+    {
+      "symbol": "CUB.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 216.5,
+      "atr_stop": 186.63,
+      "sma50_stop": 198.75,
+      "sma200": 210.86,
+      "score": 0.003
+    },
+    {
+      "symbol": "DELHIVERY.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 467.1,
+      "atr_stop": 430.73,
+      "sma50_stop": 373.77,
+      "sma200": 447.54,
+      "score": 0.0018
+    }
+  ],
   "equity_history": [
     {
       "date": "2026-12-07",
@@ -35,8 +243,9 @@
       "equity": 50001.26,
       "cash": 136.01,
       "liq_val": 49865.25,
-      "nifty_eq": 50000.0,
+      "nifty_eq": 49928.86,
       "open_slots": 0
     }
-  ]
+  ],
+  "last_nifty_close": 25935.349609375
 }
