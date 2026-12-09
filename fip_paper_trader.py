@@ -60,6 +60,7 @@ def load_state():
             st.setdefault("liq_units", 0)
             st.setdefault("liq_cost_basis", 0.0)
             st.setdefault("last_rebalance_month", None)
+            st.setdefault("last_nifty_close", st.get("nifty_start_close"))
             return st
     return {
         "initial_capital": INITIAL_CAPITAL,
@@ -73,6 +74,7 @@ def load_state():
         "last_processed_date": None,
         "last_rebalance_month": None,
         "nifty_start_close": None,
+        "last_nifty_close": None,
         "positions": {},
         "pending_sells": [],
         "pending_buys": [],
@@ -92,7 +94,7 @@ def append_trade_csv(record):
 
 
 # ==========================================
-# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS & LIQUID ETF PRICE
+# 3. FETCH NIFTY SMALLCAP 100 CONSTITUENTS, NIFTY & LIQUID ETF
 # ==========================================
 def get_constituents():
     url = "https://www.niftyindices.com/IndexConstituent/ind_niftysmallcap100list.csv"
@@ -118,6 +120,18 @@ def get_constituents():
     if os.path.exists(CONSTITUENTS_CSV):
         return pd.read_csv(CONSTITUENTS_CSV)["Symbol"].dropna().tolist()
     return []
+
+
+def get_fallback_nifty():
+    try:
+        nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
+        if not nifty_df.empty:
+            ns = nifty_df["Close"]["^NSEI"].dropna() if isinstance(nifty_df.columns, pd.MultiIndex) else nifty_df["Close"].dropna()
+            ns.index = pd.to_datetime(ns.index).tz_localize(None)
+            return ns.index[-1].strftime("%Y-%m-%d"), float(ns.iloc[-1])
+    except Exception:
+        pass
+    return None, None
 
 
 def get_liquidcase_prices(stock_dfs):
@@ -351,7 +365,7 @@ def send_email(subject, html_body):
 
 
 # ==========================================
-# 6. MAIN DAILY PAPER-TRADING ENGINE (DIRECT NSE + IDEMPOTENT)
+# 6. MAIN DAILY PAPER-TRADING ENGINE (DIRECT NSE + AUTO-DEPLOY)
 # ==========================================
 def run():
     state = load_state()
@@ -364,23 +378,26 @@ def run():
     # 1. Direct NSE Feed First (Live API + Official UDiFF EOD Bhavcopy)
     latest_date_str, latest_nifty_close, nse_quotes, feed_src = get_direct_nse_feed()
 
+    if not latest_date_str or not latest_nifty_close or latest_nifty_close <= 0:
+        yf_date, yf_nifty = get_fallback_nifty()
+        if not latest_date_str:
+            latest_date_str = yf_date
+        if (not latest_nifty_close or latest_nifty_close <= 0) and yf_nifty:
+            latest_nifty_close = yf_nifty
+
     if not latest_date_str:
-        nifty_df = yf.download("^NSEI", period="10d", auto_adjust=False, progress=False)
-        if nifty_df.empty:
-            print("No NSE or Yahoo data returned; exiting.")
-            return
-        ns = nifty_df["Close"]["^NSEI"].dropna() if isinstance(nifty_df.columns, pd.MultiIndex) else nifty_df["Close"].dropna()
-        ns.index = pd.to_datetime(ns.index).tz_localize(None)
-        latest_date_str = ns.index[-1].strftime("%Y-%m-%d")
-        latest_nifty_close = float(ns.iloc[-1])
+        print("No NSE or Yahoo data returned; exiting.")
+        return
 
     latest_market_dt = pd.to_datetime(latest_date_str)
     print(f"FIP Session Date: {latest_date_str} | Source: {feed_src} | NSE Quotes Loaded: {len(nse_quotes)}")
 
-    if state["nifty_start_close"] is None and latest_nifty_close:
+    if state["nifty_start_close"] is None and latest_nifty_close and latest_nifty_close > 0:
         state["nifty_start_close"] = latest_nifty_close
-    if not latest_nifty_close:
-        latest_nifty_close = state["nifty_start_close"] or 1.0
+    if latest_nifty_close and latest_nifty_close > 0:
+        state["last_nifty_close"] = latest_nifty_close
+    else:
+        latest_nifty_close = state.get("last_nifty_close") or state["nifty_start_close"] or 1.0
 
     market_is_open = (
         is_weekday
@@ -389,8 +406,15 @@ def run():
     )
     is_intraday = market_is_open
 
+    is_empty_undeployed = (
+        DEPLOY_ON_FIRST_RUN
+        and len(state["positions"]) == 0
+        and len(state.get("pending_buys", [])) == 0
+    )
     need_morning_exec = (state.get("last_open_exec_date") != latest_date_str)
-    need_eod_scan = (not is_intraday) and (state.get("last_eod_scan_date") != latest_date_str)
+    need_eod_scan = (not is_intraday) and (
+        (state.get("last_eod_scan_date") != latest_date_str) or is_empty_undeployed
+    )
 
     if need_eod_scan:
         tickers = get_constituents()
@@ -574,8 +598,10 @@ def run():
     current_ym = latest_market_dt.strftime("%Y-%m")
     next_bday_month = (latest_market_dt + pd.tseries.offsets.BDay(1)).strftime("%Y-%m")
     is_month_end_eod = (next_bday_month != current_ym)
-    is_initial_deploy = (len(state["positions"]) == 0 and len(state.get("pending_buys", [])) == 0) and DEPLOY_ON_FIRST_RUN
-    is_rebalance_eod = need_eod_scan and (is_month_end_eod or is_initial_deploy) and (state.get("last_rebalance_month") != next_bday_month)
+    is_rebalance_eod = need_eod_scan and (
+        is_empty_undeployed
+        or (is_month_end_eod and state.get("last_rebalance_month") != next_bday_month)
+    )
 
     scored_list = []
     if need_eod_scan:
@@ -706,5 +732,4 @@ def run():
 
 
 if __name__ == "__main__":
-    run()    
-               
+    run()            
