@@ -5,9 +5,9 @@
   "liq_cost_basis": 49860.99987030029,
   "realized_pnl": 0.0,
   "total_charges": 2.991659992218018,
-  "last_open_exec_date": "2026-12-08",
-  "last_eod_scan_date": "2026-12-08",
-  "last_processed_date": "2026-12-08",
+  "last_open_exec_date": "2026-12-09",
+  "last_eod_scan_date": "2026-12-09",
+  "last_processed_date": "2026-12-09",
   "last_rebalance_month": "2026-12",
   "nifty_start_close": 25972.30078125,
   "positions": {},
@@ -28,6 +28,14 @@
       "cash": 136.01,
       "liq_val": 49856.75,
       "nifty_eq": 49928.86,
+      "open_slots": 0
+    },
+    {
+      "date": "2026-12-09",
+      "equity": 50001.26,
+      "cash": 136.01,
+      "liq_val": 49865.25,
+      "nifty_eq": 50000.0,
       "open_slots": 0
     }
   ]

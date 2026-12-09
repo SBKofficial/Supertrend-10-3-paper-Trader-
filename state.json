@@ -3,8 +3,8 @@
   "cash": 1242.3983319110102,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-08",
-  "last_processed_date": "2026-12-08",
+  "last_open_exec_date": "2026-12-09",
+  "last_processed_date": "2026-12-09",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -49,7 +49,15 @@
     }
   },
   "pending_sells": [],
-  "pending_buys": [],
+  "pending_buys": [
+    {
+      "symbol": "TENNIND.NS",
+      "signal_date": "2026-12-09",
+      "prev_close": 478.4,
+      "st_stop": 427.28,
+      "adx_slope": 1.2624
+    }
+  ],
   "equity_history": [
     {
       "date": "2026-11-25",
@@ -106,7 +114,14 @@
       "cash": 1242.4,
       "nifty_eq": 50182.46,
       "open_slots": 5
+    },
+    {
+      "date": "2026-12-09",
+      "equity": 51621.55,
+      "cash": 1242.4,
+      "nifty_eq": 50000.0,
+      "open_slots": 5
     }
   ],
-  "last_eod_scan_date": "2026-12-08"
+  "last_eod_scan_date": "2026-12-09"
 }
