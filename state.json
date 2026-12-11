@@ -3,7 +3,7 @@
   "cash": 1242.3983319110102,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-10",
+  "last_open_exec_date": "2026-12-11",
   "last_processed_date": "2026-12-10",
   "nifty_start_close": 25841.05078125,
   "positions": {
@@ -49,15 +49,7 @@
     }
   },
   "pending_sells": [],
-  "pending_buys": [
-    {
-      "symbol": "CGCL.NS",
-      "signal_date": "2026-12-10",
-      "prev_close": 239.97,
-      "st_stop": 210.29,
-      "adx_slope": 0.314
-    }
-  ],
+  "pending_buys": [],
   "equity_history": [
     {
       "date": "2026-11-25",
@@ -131,5 +123,5 @@
     }
   ],
   "last_eod_scan_date": "2026-12-10",
-  "last_nifty_close": 25719.44921875
+  "last_nifty_close": 25723.900390625
 }
