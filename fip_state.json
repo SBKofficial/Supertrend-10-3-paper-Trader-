@@ -6,8 +6,8 @@
   "realized_pnl": -67.4250571270752,
   "total_charges": 82.53622395523072,
   "last_open_exec_date": "2026-12-11",
-  "last_eod_scan_date": "2026-12-10",
-  "last_processed_date": "2026-12-10",
+  "last_eod_scan_date": "2026-12-11",
+  "last_processed_date": "2026-12-11",
   "last_rebalance_month": "2026-12",
   "nifty_start_close": 25972.30078125,
   "positions": {
@@ -18,8 +18,8 @@
       "qty": 21,
       "invested": 9849.0,
       "buy_charge": 10.98,
-      "sma50_stop": 316.84,
-      "sma200": 218.27
+      "sma50_stop": 320.37,
+      "sma200": 220.16
     },
     "ANANDRATHI.NS": {
       "signal_date": "2026-12-09",
@@ -28,8 +28,8 @@
       "qty": 4,
       "invested": 9800.0,
       "buy_charge": 10.93,
-      "sma50_stop": 2011.09,
-      "sma200": 1983.77
+      "sma50_stop": 2016.26,
+      "sma200": 1988.46
     },
     "WELCORP.NS": {
       "signal_date": "2026-12-09",
@@ -38,8 +38,8 @@
       "qty": 4,
       "invested": 9424.0,
       "buy_charge": 10.51,
-      "sma50_stop": 2129.98,
-      "sma200": 1729.68
+      "sma50_stop": 2120.52,
+      "sma200": 1736.66
     },
     "JYOTICNC.NS": {
       "signal_date": "2026-12-09",
@@ -48,8 +48,8 @@
       "qty": 8,
       "invested": 9554.4,
       "buy_charge": 10.65,
-      "sma50_stop": 910.14,
-      "sma200": 860.94
+      "sma50_stop": 912.74,
+      "sma200": 862.69
     },
     "ACUTAAS.NS": {
       "signal_date": "2026-12-09",
@@ -58,8 +58,8 @@
       "qty": 2,
       "invested": 8695.6,
       "buy_charge": 9.7,
-      "sma50_stop": 3251.09,
-      "sma200": 3113.28
+      "sma50_stop": 3269.31,
+      "sma200": 3124.15
     }
   },
   "pending_sells": [],
@@ -96,7 +96,15 @@
       "liq_val": 2464.35,
       "nifty_eq": 49513.23,
       "open_slots": 5
+    },
+    {
+      "date": "2026-12-11",
+      "equity": 48945.29,
+      "cash": 90.1,
+      "liq_val": 2465.19,
+      "nifty_eq": 49902.78,
+      "open_slots": 5
     }
   ],
-  "last_nifty_close": 25869.349609375
+  "last_nifty_close": 25921.80078125
 }
