@@ -5,7 +5,7 @@
   "liq_cost_basis": 2463.7199935913086,
   "realized_pnl": -67.4250571270752,
   "total_charges": 82.53622395523072,
-  "last_open_exec_date": "2026-12-14",
+  "last_open_exec_date": "2026-12-15",
   "last_eod_scan_date": "2026-12-14",
   "last_processed_date": "2026-12-14",
   "last_rebalance_month": "2026-12",
@@ -114,5 +114,5 @@
       "open_slots": 5
     }
   ],
-  "last_nifty_close": 25931.5
+  "last_nifty_close": 25938.75
 }
