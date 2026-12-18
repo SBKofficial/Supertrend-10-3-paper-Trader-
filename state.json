@@ -3,8 +3,8 @@
   "cash": 1242.3983319110102,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-17",
-  "last_processed_date": "2026-12-17",
+  "last_open_exec_date": "2026-12-18",
+  "last_processed_date": "2026-12-18",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -49,7 +49,22 @@
     }
   },
   "pending_sells": [],
-  "pending_buys": [],
+  "pending_buys": [
+    {
+      "symbol": "CESC.NS",
+      "signal_date": "2026-12-18",
+      "prev_close": 133.1,
+      "st_stop": 122.03,
+      "adx_slope": 1.4461
+    },
+    {
+      "symbol": "CROMPTON.NS",
+      "signal_date": "2026-12-18",
+      "prev_close": 217.32,
+      "st_stop": 185.93,
+      "adx_slope": 0.1159
+    }
+  ],
   "equity_history": [
     {
       "date": "2026-11-25",
@@ -155,8 +170,15 @@
       "cash": 1242.4,
       "nifty_eq": 49662.65,
       "open_slots": 5
+    },
+    {
+      "date": "2026-12-18",
+      "equity": 51832.16,
+      "cash": 1242.4,
+      "nifty_eq": 49782.32,
+      "open_slots": 5
     }
   ],
-  "last_eod_scan_date": "2026-12-17",
-  "last_nifty_close": 25666.69921875
+  "last_eod_scan_date": "2026-12-18",
+  "last_nifty_close": 25728.55078125
 }
