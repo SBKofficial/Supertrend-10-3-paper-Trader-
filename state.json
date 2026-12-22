@@ -174,10 +174,10 @@
       "date": "2026-12-22",
       "equity": 50700.35,
       "cash": 1242.4,
-      "nifty_eq": 49272.76,
+      "nifty_eq": 49461.13,
       "open_slots": 5
     }
   ],
   "last_eod_scan_date": "2026-12-22",
-  "last_nifty_close": 25465.19921875
+  "last_nifty_close": 25562.55078125
 }
