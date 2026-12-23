@@ -3,8 +3,8 @@
   "cash": 1242.3983319110102,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-22",
-  "last_processed_date": "2026-12-22",
+  "last_open_exec_date": "2026-12-23",
+  "last_processed_date": "2026-12-23",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -176,8 +176,15 @@
       "cash": 1242.4,
       "nifty_eq": 49461.13,
       "open_slots": 5
+    },
+    {
+      "date": "2026-12-23",
+      "equity": 51652.71,
+      "cash": 1242.4,
+      "nifty_eq": 49390.41,
+      "open_slots": 5
     }
   ],
-  "last_eod_scan_date": "2026-12-22",
-  "last_nifty_close": 25562.55078125
+  "last_eod_scan_date": "2026-12-23",
+  "last_nifty_close": 25526.0
 }
