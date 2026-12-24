@@ -3,8 +3,8 @@
   "cash": 1242.3983319110102,
   "realized_pnl": 0.0,
   "total_charges": 11.12,
-  "last_open_exec_date": "2026-12-23",
-  "last_processed_date": "2026-12-23",
+  "last_open_exec_date": "2026-12-24",
+  "last_processed_date": "2026-12-24",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -48,7 +48,9 @@
       "buy_charge": 10.71
     }
   },
-  "pending_sells": [],
+  "pending_sells": [
+    "BRIGADE.NS"
+  ],
   "pending_buys": [],
   "equity_history": [
     {
@@ -183,8 +185,15 @@
       "cash": 1242.4,
       "nifty_eq": 49461.13,
       "open_slots": 5
+    },
+    {
+      "date": "2026-12-24",
+      "equity": 51120.46,
+      "cash": 1242.4,
+      "nifty_eq": 48915.19,
+      "open_slots": 5
     }
   ],
-  "last_eod_scan_date": "2026-12-23",
-  "last_nifty_close": 25562.55078125
+  "last_eod_scan_date": "2026-12-24",
+  "last_nifty_close": 25280.400390625
 }
