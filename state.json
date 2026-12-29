@@ -3,8 +3,8 @@
   "cash": 9927.74623591101,
   "realized_pnl": -685.0920960000003,
   "total_charges": 46.612095999999994,
-  "last_open_exec_date": "2026-12-28",
-  "last_processed_date": "2026-12-28",
+  "last_open_exec_date": "2026-12-29",
+  "last_processed_date": "2026-12-29",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -40,7 +40,9 @@
       "buy_charge": 10.71
     }
   },
-  "pending_sells": [],
+  "pending_sells": [
+    "TATACHEM.NS"
+  ],
   "pending_buys": [],
   "equity_history": [
     {
@@ -189,8 +191,15 @@
       "cash": 9927.75,
       "nifty_eq": 48915.19,
       "open_slots": 4
+    },
+    {
+      "date": "2026-12-29",
+      "equity": 50659.6,
+      "cash": 9927.75,
+      "nifty_eq": 49128.52,
+      "open_slots": 4
     }
   ],
-  "last_eod_scan_date": "2026-12-28",
-  "last_nifty_close": 25280.400390625
+  "last_eod_scan_date": "2026-12-29",
+  "last_nifty_close": 25390.650390625
 }

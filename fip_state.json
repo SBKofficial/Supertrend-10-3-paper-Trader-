@@ -5,9 +5,9 @@
   "liq_cost_basis": 2463.7199935913086,
   "realized_pnl": -67.4250571270752,
   "total_charges": 82.53622395523072,
-  "last_open_exec_date": "2026-12-28",
-  "last_eod_scan_date": "2026-12-28",
-  "last_processed_date": "2026-12-28",
+  "last_open_exec_date": "2026-12-29",
+  "last_eod_scan_date": "2026-12-29",
+  "last_processed_date": "2026-12-29",
   "last_rebalance_month": "2026-12",
   "nifty_start_close": 25972.30078125,
   "positions": {
@@ -18,8 +18,8 @@
       "qty": 21,
       "invested": 9849.0,
       "buy_charge": 10.98,
-      "sma50_stop": 336.09,
-      "sma200": 237.17
+      "sma50_stop": 336.53,
+      "sma200": 238.66
     },
     "ANANDRATHI.NS": {
       "signal_date": "2026-12-09",
@@ -28,8 +28,8 @@
       "qty": 4,
       "invested": 9800.0,
       "buy_charge": 10.93,
-      "sma50_stop": 2080.78,
-      "sma200": 2035.65
+      "sma50_stop": 2087.26,
+      "sma200": 2040.08
     },
     "WELCORP.NS": {
       "signal_date": "2026-12-09",
@@ -38,8 +38,8 @@
       "qty": 4,
       "invested": 9424.0,
       "buy_charge": 10.51,
-      "sma50_stop": 2047.23,
-      "sma200": 1810.09
+      "sma50_stop": 2042.28,
+      "sma200": 1817.74
     },
     "JYOTICNC.NS": {
       "signal_date": "2026-12-09",
@@ -48,8 +48,8 @@
       "qty": 8,
       "invested": 9554.4,
       "buy_charge": 10.65,
-      "sma50_stop": 936.25,
-      "sma200": 879.44
+      "sma50_stop": 939.23,
+      "sma200": 881.4
     },
     "ACUTAAS.NS": {
       "signal_date": "2026-12-09",
@@ -58,8 +58,8 @@
       "qty": 2,
       "invested": 8695.6,
       "buy_charge": 9.7,
-      "sma50_stop": 3475.62,
-      "sma200": 3234.33
+      "sma50_stop": 3498.64,
+      "sma200": 3245.49
     }
   },
   "pending_sells": [],
@@ -184,7 +184,15 @@
       "liq_val": 2471.07,
       "nifty_eq": 48668.0,
       "open_slots": 5
+    },
+    {
+      "date": "2026-12-29",
+      "equity": 48287.49,
+      "cash": 90.1,
+      "liq_val": 2471.49,
+      "nifty_eq": 48880.25,
+      "open_slots": 5
     }
   ],
-  "last_nifty_close": 25280.400390625
+  "last_nifty_close": 25390.650390625
 }
