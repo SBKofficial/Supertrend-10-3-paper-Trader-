@@ -1,2 +1,3 @@
 Symbol,Signal_Date,Entry_Date,Exit_Date,Cal_Days,Qty,Entry_Price,Exit_Price,Invested,Charges,Net_PnL,Return_Pct,Outcome
 BRIGADE,2026-11-25,2026-11-26,2026-12-28,32,16,585.0,544.4,9360.0,35.49,-685.09,-7.32,LOSS
+TATACHEM,2026-11-25,2026-11-26,2026-12-30,34,15,655.0,632.5,9825.0,36.87,-374.37,-3.81,LOSS

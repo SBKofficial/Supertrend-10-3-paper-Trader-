@@ -5,9 +5,9 @@
   "liq_cost_basis": 2463.7199935913086,
   "realized_pnl": -67.4250571270752,
   "total_charges": 82.53622395523072,
-  "last_open_exec_date": "2026-12-29",
-  "last_eod_scan_date": "2026-12-29",
-  "last_processed_date": "2026-12-29",
+  "last_open_exec_date": "2026-12-30",
+  "last_eod_scan_date": "2026-12-30",
+  "last_processed_date": "2026-12-30",
   "last_rebalance_month": "2026-12",
   "nifty_start_close": 25972.30078125,
   "positions": {
@@ -18,8 +18,8 @@
       "qty": 21,
       "invested": 9849.0,
       "buy_charge": 10.98,
-      "sma50_stop": 336.53,
-      "sma200": 238.66
+      "sma50_stop": 335.47,
+      "sma200": 239.72
     },
     "ANANDRATHI.NS": {
       "signal_date": "2026-12-09",
@@ -28,8 +28,8 @@
       "qty": 4,
       "invested": 9800.0,
       "buy_charge": 10.93,
-      "sma50_stop": 2087.26,
-      "sma200": 2040.08
+      "sma50_stop": 2092.93,
+      "sma200": 2044.41
     },
     "WELCORP.NS": {
       "signal_date": "2026-12-09",
@@ -38,8 +38,8 @@
       "qty": 4,
       "invested": 9424.0,
       "buy_charge": 10.51,
-      "sma50_stop": 2042.28,
-      "sma200": 1817.74
+      "sma50_stop": 2040.4,
+      "sma200": 1825.6
     },
     "JYOTICNC.NS": {
       "signal_date": "2026-12-09",
@@ -48,8 +48,8 @@
       "qty": 8,
       "invested": 9554.4,
       "buy_charge": 10.65,
-      "sma50_stop": 939.23,
-      "sma200": 881.4
+      "sma50_stop": 943.2,
+      "sma200": 883.41
     },
     "ACUTAAS.NS": {
       "signal_date": "2026-12-09",
@@ -58,11 +58,16 @@
       "qty": 2,
       "invested": 8695.6,
       "buy_charge": 9.7,
-      "sma50_stop": 3498.64,
-      "sma200": 3245.49
+      "sma50_stop": 3517.43,
+      "sma200": 3255.24
     }
   },
-  "pending_sells": [],
+  "pending_sells": [
+    {
+      "symbol": "CUPID.NS",
+      "reason": "SMA50_12Pct_Stop"
+    }
+  ],
   "pending_buys": [],
   "equity_history": [
     {
@@ -192,7 +197,15 @@
       "liq_val": 2471.49,
       "nifty_eq": 48880.25,
       "open_slots": 5
+    },
+    {
+      "date": "2026-12-30",
+      "equity": 46110.26,
+      "cash": 90.1,
+      "liq_val": 2471.91,
+      "nifty_eq": 48657.32,
+      "open_slots": 5
     }
   ],
-  "last_nifty_close": 25390.650390625
+  "last_nifty_close": 25274.849609375
 }

@@ -1,10 +1,10 @@
 {
   "initial_capital": 50000.0,
-  "cash": 9927.74623591101,
-  "realized_pnl": -685.0920960000003,
-  "total_charges": 46.612095999999994,
-  "last_open_exec_date": "2026-12-29",
-  "last_processed_date": "2026-12-29",
+  "cash": 19389.32767341101,
+  "realized_pnl": -1059.4606585000004,
+  "total_charges": 83.48065849999999,
+  "last_open_exec_date": "2026-12-30",
+  "last_processed_date": "2026-12-30",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -14,14 +14,6 @@
       "qty": 71,
       "invested": 9975.5,
       "buy_charge": 11.12
-    },
-    "TATACHEM.NS": {
-      "signal_date": "2026-11-25",
-      "entry_date": "2026-11-26",
-      "entry_price": 655.0,
-      "qty": 15,
-      "invested": 9825.0,
-      "buy_charge": 10.95
     },
     "CMPDI.NS": {
       "signal_date": "2026-12-03",
@@ -40,9 +32,7 @@
       "buy_charge": 10.71
     }
   },
-  "pending_sells": [
-    "TATACHEM.NS"
-  ],
+  "pending_sells": [],
   "pending_buys": [],
   "equity_history": [
     {
@@ -198,8 +188,15 @@
       "cash": 9927.75,
       "nifty_eq": 49128.52,
       "open_slots": 4
+    },
+    {
+      "date": "2026-12-30",
+      "equity": 50589.97,
+      "cash": 19389.33,
+      "nifty_eq": 48904.45,
+      "open_slots": 3
     }
   ],
-  "last_eod_scan_date": "2026-12-29",
-  "last_nifty_close": 25390.650390625
+  "last_eod_scan_date": "2026-12-30",
+  "last_nifty_close": 25274.849609375
 }
