@@ -19,7 +19,11 @@
       "invested": 9800.0,
       "buy_charge": 10.93,
       "sma50_stop": 2104.22,
-      "sma200": 2053.47
+      "sma200": 2053.47,
+      "cmp": 2475.0,
+      "pnl": 100.0,
+      "pnl_pct": 1.02,
+      "buffer_pct": 14.98
     },
     "WELCORP.NS": {
       "signal_date": "2026-12-09",
@@ -29,7 +33,11 @@
       "invested": 9424.0,
       "buy_charge": 10.51,
       "sma50_stop": 2031.62,
-      "sma200": 1840.97
+      "sma200": 1840.97,
+      "cmp": 2320.4,
+      "pnl": -142.4,
+      "pnl_pct": -1.51,
+      "buffer_pct": 12.45
     },
     "JYOTICNC.NS": {
       "signal_date": "2026-12-09",
@@ -39,7 +47,11 @@
       "invested": 9554.4,
       "buy_charge": 10.65,
       "sma50_stop": 951.39,
-      "sma200": 887.83
+      "sma200": 887.83,
+      "cmp": 1208.7,
+      "pnl": 115.2,
+      "pnl_pct": 1.21,
+      "buffer_pct": 21.29
     },
     "ACUTAAS.NS": {
       "signal_date": "2026-12-09",
@@ -49,7 +61,11 @@
       "invested": 8695.6,
       "buy_charge": 9.7,
       "sma50_stop": 3554.52,
-      "sma200": 3276.16
+      "sma200": 3276.16,
+      "cmp": 4312.0,
+      "pnl": -71.6,
+      "pnl_pct": -0.82,
+      "buffer_pct": 17.57
     },
     "SAILIFE.NS": {
       "signal_date": "2026-12-31",
@@ -59,7 +75,11 @@
       "invested": 6531.9,
       "buy_charge": 7.28,
       "sma50_stop": 1635.36,
-      "sma200": 1411.25
+      "sma200": 1411.25,
+      "cmp": 2116.8,
+      "pnl": -181.5,
+      "pnl_pct": -2.78,
+      "buffer_pct": 22.74
     }
   },
   "pending_sells": [],

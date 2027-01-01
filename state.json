@@ -13,7 +13,12 @@
       "entry_price": 140.5,
       "qty": 71,
       "invested": 9975.5,
-      "buy_charge": 11.12
+      "buy_charge": 11.12,
+      "cmp": 143.97,
+      "pnl": 246.37,
+      "pnl_pct": 2.47,
+      "stop_loss": 0.0,
+      "buffer_pct": 0.0
     },
     "CMPDI.NS": {
       "signal_date": "2026-12-03",
@@ -21,7 +26,12 @@
       "entry_price": 207.0,
       "qty": 48,
       "invested": 9936.0,
-      "buy_charge": 11.08
+      "buy_charge": 11.08,
+      "cmp": 206.66,
+      "pnl": -16.32,
+      "pnl_pct": -0.16,
+      "stop_loss": 0.0,
+      "buffer_pct": 0.0
     },
     "AEGISLOG.NS": {
       "signal_date": "2026-12-03",
@@ -29,7 +39,12 @@
       "entry_price": 1372.4,
       "qty": 7,
       "invested": 9606.8,
-      "buy_charge": 10.71
+      "buy_charge": 10.71,
+      "cmp": 1670.3,
+      "pnl": 2085.3,
+      "pnl_pct": 21.71,
+      "stop_loss": 0.0,
+      "buffer_pct": 0.0
     }
   },
   "pending_sells": [],
