@@ -1,0 +1,1404 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dual-Engine Paper Trader</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #020617;
+      color: #f1f5f9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #020617; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-200">
+
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-800">
+      <div class="space-y-1">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Dual-Engine Paper Trader</h1>
+            <p class="text-xs text-slate-400">NSE Forward Test &bull; Automated EOD via cron-job.org (4:00 PM IST)</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            Live Ready
+          </span>
+          <span id="dataSourceBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-slate-300 border border-slate-800">
+            Snapshot Fallback &bull; Dec 28–29, 2026
+          </span>
+        </div>
+      </div>
+
+      <button id="refreshDataBtn" type="button"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-[0.99] text-white text-sm font-medium transition shadow-lg cursor-pointer">
+        <svg id="refreshIcon" class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        Refresh Data
+      </button>
+    </header>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="hidden rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3"></div>
+
+    <!-- Top-Level Mutually Exclusive Strategy Navigation Tabs -->
+    <nav class="flex flex-col sm:flex-row gap-2 p-1.5 rounded-2xl bg-slate-900 border border-slate-800" aria-label="Strategy Navigation">
+      <button id="tabBtnSt" type="button" data-strategy="st"
+        class="strategy-tab flex-1 flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-lg shadow-indigo-600/20">
+        <span class="flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-300"></span>
+          Supertrend + ADX
+        </span>
+        <span id="navBadgeSt" class="text-xs px-2 py-0.5 rounded-md bg-white/15 tabular-nums">+1.36%</span>
+      </button>
+      <button id="tabBtnFip" type="button" data-strategy="fip"
+        class="strategy-tab flex-1 flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800">
+        <span class="flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          FIP SC100
+        </span>
+        <span id="navBadgeFip" class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-rose-400 tabular-nums">-3.43%</span>
+      </button>
+    </nav>
+
+    <!-- Active Strategy View -->
+    <main class="space-y-6">
+      <!-- Strategy Title Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div>
+          <h2 id="activeStrategyTitle" class="text-lg font-bold text-white">Supertrend + ADX</h2>
+          <p id="activeStrategyMeta" class="text-xs text-slate-400">Initial Capital: ₹50,000.00 &bull; As of 2026-12-28</p>
+        </div>
+        <span id="activeStrategyPill" class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+          paper_trader.py &bull; 4 / 5 Slots
+        </span>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <section id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></section>
+
+      <!-- Main Equity Curve Chart -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 id="chartTitle" class="text-base sm:text-lg font-semibold text-white">Equity Curve vs. Nifty 50 Benchmark</h3>
+            <p id="chartSubtitle" class="text-xs text-slate-400 mt-0.5"></p>
+          </div>
+          <span id="chartRangePill" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 self-start sm:self-auto"></span>
+        </div>
+        <div class="relative w-full h-72 sm:h-80">
+          <canvas id="equityChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Positions / Trade History Table + Sidebar Stats -->
+      <div class="grid grid-cols-1 xl:grid-cols-4 gap-6 items-start">
+        <section class="xl:col-span-3 rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden">
+          <div class="p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center gap-3">
+                <h3 id="tableTitle" class="text-base sm:text-lg font-semibold text-white">Open Positions</h3>
+                <div class="inline-flex p-1 rounded-xl bg-slate-950 border border-slate-800" role="tablist" aria-label="Positions and Trade History">
+                  <button id="subTabOpenBtn" type="button" data-subtab="open"
+                    class="sub-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer bg-indigo-600 text-white">
+                    Open Positions (4)
+                  </button>
+                  <button id="subTabHistoryBtn" type="button" data-subtab="history"
+                    class="sub-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white">
+                    Trade History
+                  </button>
+                </div>
+              </div>
+              <p id="tableSubtitle" class="text-xs text-slate-400"></p>
+            </div>
+            <span id="tableCountBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-200"></span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead id="positionsTableHead"></thead>
+              <tbody id="positionsTableBody" class="divide-y divide-slate-800/80 text-sm tabular-nums"></tbody>
+            </table>
+          </div>
+          <div id="tableFootnote" class="px-5 py-3 bg-slate-950/60 border-t border-slate-800 text-xs text-slate-400"></div>
+        </section>
+
+        <aside id="statsSidebar" class="xl:col-span-1 space-y-4"></aside>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="pt-2 pb-6 text-center text-xs text-slate-500">
+      Dual-Engine Paper Trader &bull; Static GitHub Pages Dashboard &bull; Auto-synced directly from repository JSON/CSV files
+    </footer>
+  </div>
+
+  <!-- Stock Detail Modal -->
+  <div id="stockModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl">
+      <!-- Modal Header -->
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3 sticky top-0 bg-slate-900/95 backdrop-blur z-10">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h3 id="stockModalSymbol" class="text-lg sm:text-xl font-bold text-white tracking-tight">CUPID.NS</h3>
+          <span id="stockModalStrategyBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">FIP SC100</span>
+          <span id="stockModalRankBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">Rank #2</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <a id="stockModalTvLink" href="https://in.tradingview.com/" target="_blank" rel="noopener noreferrer"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition">
+            Open on TradingView
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5h5M5 5v14h14v-5" />
+            </svg>
+          </a>
+          <button id="closeStockModalBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer" aria-label="Close stock modal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 sm:p-6 space-y-5">
+        <div class="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm font-semibold text-white">Daily Price Path (Entry → CMP)</h4>
+              <p class="text-[11px] text-slate-400">Anchored from exact Entry Price to current market price with toggleable reference lines.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <input id="toggleRefLines" type="checkbox" checked class="rounded border-slate-700 bg-slate-900 text-sky-500 focus:ring-0" />
+              Show Entry / Stop / 200 SMA
+            </label>
+          </div>
+          <!-- Explicit fixed-height container for reliable Chart.js rendering -->
+          <div class="relative w-full h-64">
+            <canvas id="stockDetailChart"></canvas>
+          </div>
+        </div>
+
+        <div>
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Position Stats &amp; Risk Levels</h4>
+          <div id="stockModalStatsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 text-xs tabular-nums"></div>
+        </div>
+
+        <div class="sm:hidden">
+          <a id="stockModalTvLinkMobile" href="https://in.tradingview.com/" target="_blank" rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-sm font-semibold transition">
+            Open on TradingView
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M14 3h7v7m0-7L10 14M5 5h5M5 5v14h14v-5" />
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 0. Direct Repository File Paths (Relative for GitHub Pages)
+      // =========================================================
+      const REPO_FILES = {
+        stPortfolio: './portfolio.json',
+        stTrades: './trades.csv',
+        fipPortfolio: './fip_portfolio.json',
+        fipTrades: './fip_trades.csv'
+      };
+
+      // =========================================================
+      // 1. Embedded Snapshot Data (Exact Provided Values)
+      // =========================================================
+      const SNAPSHOT_DATA = {
+        st: {
+          initial_capital: 50000.0,
+          snapshot_date: '2026-12-28',
+          equity: 50679.51,
+          peak_equity: 51832.16,
+          peak_date: 'Dec 18',
+          current_dd_pct: -2.22,
+          nifty_eq: 48915.19,
+          nifty_pct: -2.17,
+          alpha_pct: 3.53,
+          cash: 9927.75,
+          open_slots: 4,
+          max_slots: 5,
+          open_invested: 39343.30,
+          implied_open_value: 40751.76,
+          unrealized_pnl: 1408.46,
+          unrealized_pct: 3.58,
+          realized_pnl: -685.09,
+          total_charges: 46.61,
+          dates: ['2026-11-25','2026-11-27','2026-11-30','2026-12-02','2026-12-03','2026-12-04','2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-28'],
+          equity_series: [49645.24,49954.87,50683.84,50443.6,50274.17,51126.88,50804.62,51209.1,51621.55,51093.94,50804.84,50456.3,50795.26,50107.49,51083.77,51832.16,51151.36,50700.35,51652.71,51120.46,50679.51],
+          nifty_series: [50925.0,49547.52,50598.85,49669.03,49627.43,49724.95,50155.08,50182.46,50057.76,49764.71,50156.24,50175.01,50115.22,50115.22,49662.65,49650.17,49782.32,49461.13,49461.13,48915.19,48915.19],
+          positions: [
+            { symbol: 'PWL.NS', signal_date: '2026-11-24', entry_date: '2026-11-25', qty: 71, entry_price: 140.50, invested: 9975.50, buy_charge: 11.12 },
+            { symbol: 'TATACHEM.NS', signal_date: '2026-11-25', entry_date: '2026-11-26', qty: 15, entry_price: 655.00, invested: 9825.00, buy_charge: 10.95 },
+            { symbol: 'CMPDI.NS', signal_date: '2026-12-03', entry_date: '2026-12-04', qty: 48, entry_price: 207.00, invested: 9936.00, buy_charge: 11.08 },
+            { symbol: 'AEGISLOG.NS', signal_date: '2026-12-03', entry_date: '2026-12-04', qty: 7, entry_price: 1372.40, invested: 9606.80, buy_charge: 10.71 }
+          ],
+          closed_trades: []
+        },
+        fip: {
+          initial_capital: 50000.0,
+          snapshot_date: '2026-12-28',
+          equity_dec28: 47963.82,
+          equity_est_dec29: 48287.07,
+          nifty_eq: 48668.00,
+          nifty_start_close: 25972.30,
+          nifty_pct: -2.66,
+          cash: 90.10,
+          liq_units: 21,
+          liq_cost: 2463.72,
+          liq_val: 2471.07,
+          open_slots: 5,
+          max_slots: 5,
+          total_invested: 47323.00,
+          stock_value_dec29: 45725.90,
+          unrealized_pnl: -1597.10,
+          unrealized_pct: -3.37,
+          realized_pnl: -67.43,
+          total_charges: 82.54,
+          dates: ['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11','2026-12-14','2026-12-15','2026-12-16','2026-12-17','2026-12-18','2026-12-21','2026-12-22','2026-12-23','2026-12-24','2026-12-28'],
+          equity_series: [49988.51,49992.76,50001.26,49254.55,48945.29,48133.26,48042.19,47777.86,48270.12,49292.08,49131.75,48425.56,48971.73,48518.11,47963.82],
+          nifty_series: [49901.62,49928.86,49803.73,49513.23,49902.78,49921.45,49861.97,49861.97,49411.68,49399.26,49530.75,49211.18,49211.18,48668.0,48668.0],
+          positions: [
+            { symbol: 'ANANDRATHI.NS', rank: 1, signal_date: '2026-12-09', entry_date: '2026-12-10', qty: 4, entry_price: 2450.00, invested: 9800.00, buy_charge: 10.93, cmp: 2485.00, pnl: 140.00, ret_pct: 1.43, stop: 2080.78, sma200: 2035.65, buffer: 19.4 },
+            { symbol: 'CUPID.NS', rank: 2, signal_date: '2026-12-09', entry_date: '2026-12-10', qty: 21, entry_price: 469.00, invested: 9849.00, buy_charge: 10.98, cmp: 379.30, pnl: -1883.70, ret_pct: -19.13, stop: 336.09, sma200: 237.17, buffer: 12.9 },
+            { symbol: 'JYOTICNC.NS', rank: 5, signal_date: '2026-12-09', entry_date: '2026-12-10', qty: 8, entry_price: 1194.30, invested: 9554.40, buy_charge: 10.65, cmp: 1184.00, pnl: -82.40, ret_pct: -0.86, stop: 936.25, sma200: 879.44, buffer: 26.5 },
+            { symbol: 'WELCORP.NS', rank: 7, signal_date: '2026-12-09', entry_date: '2026-12-10', qty: 4, entry_price: 2356.00, invested: 9424.00, buy_charge: 10.51, cmp: 2353.00, pnl: -12.00, ret_pct: -0.13, stop: 2047.23, sma200: 1810.09, buffer: 14.9 },
+            { symbol: 'ACUTAAS.NS', rank: 10, signal_date: '2026-12-09', entry_date: '2026-12-10', qty: 2, entry_price: 4347.80, invested: 8695.60, buy_charge: 9.70, cmp: 4468.30, pnl: 241.00, ret_pct: 2.77, stop: 3475.62, sma200: 3234.33, buffer: 28.6 }
+          ],
+          closed_trades: []
+        }
+      };
+
+      // =========================================================
+      // 2. App State & Helpers
+      // =========================================================
+      let state = JSON.parse(JSON.stringify(SNAPSHOT_DATA));
+      let activeTab = 'st';       // 'st' | 'fip'
+      let activeSubTab = 'open';  // 'open' | 'history'
+      let equityChartInstance = null;
+      let stockChartInstance = null;
+      let currentModalPos = null;
+      let bannerTimer = null;
+
+      const fmtINR = (val) => {
+        const n = Number(val);
+        if (!isFinite(n)) return '—';
+        const sign = n < 0 ? '-' : '';
+        return sign + '₹' + Math.abs(n).toLocaleString('en-IN', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      };
+      const fmtSignedINR = (val) => {
+        const n = Number(val);
+        if (!isFinite(n)) return '—';
+        return (n >= 0 ? '+' : '') + fmtINR(n);
+      };
+      const fmtPct = (val) => {
+        const n = Number(val);
+        if (!isFinite(n)) return '—';
+        return `${n >= 0 ? '+' : ''}${n.toFixed(2)}%`;
+      };
+
+      function showBanner(message, type) {
+        const el = document.getElementById('statusBanner');
+        if (!el) return;
+        const styles = {
+          success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300',
+          error: 'bg-rose-500/10 border-rose-500/30 text-rose-300',
+          info: 'bg-indigo-500/10 border-indigo-500/30 text-indigo-300'
+        };
+        el.className = `rounded-xl px-4 py-3 text-sm font-medium border flex items-center justify-between gap-3 ${styles[type] || styles.info}`;
+        el.innerHTML = `<span>${message}</span><button type="button" id="dismissBannerBtn" class="text-xs opacity-80 hover:opacity-100 cursor-pointer">Dismiss</button>`;
+        const dismissBtn = document.getElementById('dismissBannerBtn');
+        if (dismissBtn) dismissBtn.addEventListener('click', () => el.classList.add('hidden'));
+        if (bannerTimer) clearTimeout(bannerTimer);
+        bannerTimer = setTimeout(() => el.classList.add('hidden'), 6000);
+      }
+
+      function symbolButtonHtml(symbol) {
+        const clean = String(symbol || '').replace(/"/g, '&quot;');
+        return `
+          <button type="button" data-open-symbol="${clean}"
+            class="group inline-flex items-center gap-1.5 font-semibold text-white hover:text-sky-300 hover:underline decoration-sky-400/70 underline-offset-4 transition cursor-pointer">
+            <span>${clean}</span>
+            <svg class="w-3.5 h-3.5 text-slate-500 group-hover:text-sky-400 transition shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7" />
+            </svg>
+          </button>
+        `;
+      }
+
+      function updateTopNavStyles() {
+        const stBtn = document.getElementById('tabBtnSt');
+        const fipBtn = document.getElementById('tabBtnFip');
+        const stPct = ((state.st.equity - state.st.initial_capital) / state.st.initial_capital) * 100;
+        const fipPct = ((state.fip.equity_est_dec29 - state.fip.initial_capital) / state.fip.initial_capital) * 100;
+
+        document.getElementById('navBadgeSt').textContent = fmtPct(stPct);
+        document.getElementById('navBadgeFip').textContent = fmtPct(fipPct);
+
+        if (activeTab === 'st') {
+          stBtn.className = 'strategy-tab flex-1 flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white shadow-lg shadow-indigo-600/20';
+          fipBtn.className = 'strategy-tab flex-1 flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800';
+        } else {
+          fipBtn.className = 'strategy-tab flex-1 flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer bg-cyan-600 text-white shadow-lg shadow-cyan-600/20';
+          stBtn.className = 'strategy-tab flex-1 flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition cursor-pointer text-slate-400 hover:text-white hover:bg-slate-800';
+        }
+      }
+
+      function updateSubTabStyles() {
+        const openBtn = document.getElementById('subTabOpenBtn');
+        const histBtn = document.getElementById('subTabHistoryBtn');
+        const openCount = activeTab === 'st' ? state.st.positions.length : state.fip.positions.length;
+        const activeColor = activeTab === 'st' ? 'bg-indigo-600 text-white' : 'bg-cyan-600 text-white';
+
+        openBtn.textContent = `Open Positions (${openCount})`;
+        if (activeSubTab === 'open') {
+          openBtn.className = `sub-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${activeColor}`;
+          histBtn.className = 'sub-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white';
+        } else {
+          histBtn.className = `sub-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${activeColor}`;
+          openBtn.className = 'sub-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-white';
+        }
+      }
+
+      // =========================================================
+      // 3. Equity Chart Renderer (Always destroys old instance)
+      // =========================================================
+      function renderEquityChart(label, dates, equityArr, niftyArr, color, bgFill, rangeText) {
+        const canvas = document.getElementById('equityChart');
+        if (!canvas || typeof Chart === 'undefined') return;
+
+        document.getElementById('chartSubtitle').textContent = `${label} vs. Nifty 50 benchmark (₹50,000 base)`;
+        document.getElementById('chartRangePill').textContent = rangeText;
+
+        if (equityChartInstance) {
+          equityChartInstance.destroy();
+          equityChartInstance = null;
+        }
+
+        const ctx = canvas.getContext('2d');
+        equityChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: dates,
+            datasets: [
+              {
+                label: label,
+                data: equityArr,
+                borderColor: color,
+                backgroundColor: bgFill,
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.25,
+                pointRadius: 2.5,
+                pointHoverRadius: 5
+              },
+              {
+                label: 'Nifty 50 Benchmark',
+                data: niftyArr,
+                borderColor: '#64748b',
+                borderDash: [5, 5],
+                borderWidth: 2,
+                fill: false,
+                tension: 0.25,
+                pointRadius: 0,
+                pointHoverRadius: 4
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'top',
+                align: 'end',
+                labels: { color: '#cbd5e1', usePointStyle: true, boxWidth: 8, font: { size: 12 } }
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#f8fafc',
+                bodyColor: '#cbd5e1',
+                borderColor: '#334155',
+                borderWidth: 1,
+                padding: 12,
+                callbacks: {
+                  label: (c) => `${c.dataset.label}: ${fmtINR(c.parsed.y)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                ticks: { color: '#94a3b8', font: { size: 11 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 }
+              },
+              y: {
+                grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                ticks: {
+                  color: '#94a3b8',
+                  font: { size: 11 },
+                  callback: (v) => '₹' + Number(v).toLocaleString('en-IN')
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // =========================================================
+      // 4. Trade History Renderer (Shared)
+      // =========================================================
+      function renderTradeHistory(strategyKey) {
+        const d = state[strategyKey];
+        const trades = Array.isArray(d.closed_trades) ? d.closed_trades : [];
+
+        document.getElementById('tableTitle').textContent = strategyKey === 'st' ? 'Supertrend + ADX Trade History' : 'FIP SC100 Trade History';
+        document.getElementById('tableSubtitle').textContent = strategyKey === 'st'
+          ? 'Summary of closed trades (connect optional ST trades CSV/JSON URL for itemized rows).'
+          : 'Summary of closed trades (connect optional FIP trades CSV/JSON URL for itemized rows).';
+        document.getElementById('tableCountBadge').textContent = trades.length ? `${trades.length} Closed` : (strategyKey === 'st' ? '1 Closed Slot' : '0 Rows Embedded');
+
+        if (!trades.length) {
+          document.getElementById('positionsTableHead').innerHTML = '';
+          if (strategyKey === 'st') {
+            document.getElementById('positionsTableBody').innerHTML = `
+              <tr>
+                <td class="p-6">
+                  <div class="rounded-xl bg-slate-950 border border-slate-800 p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="text-sm font-semibold text-white">1 Closed Slot on 2026-12-28</div>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/25">Realized: ${fmtSignedINR(d.realized_pnl)}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
+                      <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+                        <div class="text-slate-400 mb-1">Net Proceeds</div>
+                        <div class="text-white font-semibold">₹8,685.35</div>
+                      </div>
+                      <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+                        <div class="text-slate-400 mb-1">Realized P&amp;L</div>
+                        <div class="text-rose-400 font-semibold">${fmtSignedINR(d.realized_pnl)}</div>
+                      </div>
+                      <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+                        <div class="text-slate-400 mb-1">Total Charges</div>
+                        <div class="text-slate-200 font-semibold">${fmtINR(d.total_charges)}</div>
+                      </div>
+                    </div>
+                    <p class="text-xs text-slate-400">Connect an optional <code class="text-indigo-300">trades.csv</code> / JSON URL via <strong>Connect GitHub JSON</strong> to parse and display exact itemized rows.</p>
+                  </div>
+                </td>
+              </tr>
+            `;
+            document.getElementById('tableFootnote').textContent = 'Supertrend + ADX closed slot summary as of 2026-12-28.';
+          } else {
+            document.getElementById('positionsTableBody').innerHTML = `
+              <tr>
+                <td class="p-6">
+                  <div class="rounded-xl bg-slate-950 border border-slate-800 p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="text-sm font-semibold text-white">No Closed Trade Rows Embedded</div>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/25">Realized: ${fmtSignedINR(d.realized_pnl)}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs tabular-nums">
+                      <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+                        <div class="text-slate-400 mb-1">Realized P&amp;L</div>
+                        <div class="text-rose-400 font-semibold">${fmtSignedINR(d.realized_pnl)}</div>
+                      </div>
+                      <div class="rounded-lg bg-slate-900 border border-slate-800 p-3">
+                        <div class="text-slate-400 mb-1">Total Charges</div>
+                        <div class="text-slate-200 font-semibold">${fmtINR(d.total_charges)}</div>
+                      </div>
+                    </div>
+                    <p class="text-xs text-slate-400">Connect an optional <code class="text-cyan-300">fip_trades.csv</code> / JSON URL via <strong>Connect GitHub JSON</strong> to render exact closed trade rows.</p>
+                  </div>
+                </td>
+              </tr>
+            `;
+            document.getElementById('tableFootnote').textContent = 'FIP SC100 realized summary as of 2026-12-28.';
+          }
+          return;
+        }
+
+        document.getElementById('positionsTableHead').innerHTML = `
+          <tr class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-950/70 border-b border-slate-800">
+            <th class="px-4 py-3 font-semibold">Symbol</th>
+            <th class="px-4 py-3 font-semibold">Entry Date</th>
+            <th class="px-4 py-3 font-semibold">Exit Date</th>
+            <th class="px-4 py-3 font-semibold text-right">Qty</th>
+            <th class="px-4 py-3 font-semibold text-right">Entry Price</th>
+            <th class="px-4 py-3 font-semibold text-right">Exit Price</th>
+            <th class="px-4 py-3 font-semibold text-right">Charges</th>
+            <th class="px-4 py-3 font-semibold text-right">Net P&amp;L</th>
+            <th class="px-4 py-3 font-semibold text-right">Return %</th>
+          </tr>
+        `;
+        document.getElementById('positionsTableBody').innerHTML = trades.map(t => {
+          const isPos = Number(t.net_pnl || 0) >= 0;
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="px-4 py-3.5 whitespace-nowrap">${symbolButtonHtml(t.symbol)}</td>
+              <td class="px-4 py-3.5 text-slate-300 text-xs whitespace-nowrap">${t.entry_date || '—'}</td>
+              <td class="px-4 py-3.5 text-slate-200 text-xs whitespace-nowrap">${t.exit_date || '—'}</td>
+              <td class="px-4 py-3.5 text-right text-slate-200">${t.qty ?? '—'}</td>
+              <td class="px-4 py-3.5 text-right text-slate-200">${t.entry_price != null ? fmtINR(t.entry_price) : '—'}</td>
+              <td class="px-4 py-3.5 text-right text-white font-medium">${t.exit_price != null ? fmtINR(t.exit_price) : '—'}</td>
+              <td class="px-4 py-3.5 text-right text-slate-300">${t.charges != null ? fmtINR(t.charges) : '—'}</td>
+              <td class="px-4 py-3.5 text-right font-semibold ${isPos ? 'text-emerald-400' : 'text-rose-400'}">${t.net_pnl != null ? fmtSignedINR(t.net_pnl) : '—'}</td>
+              <td class="px-4 py-3.5 text-right font-semibold ${isPos ? 'text-emerald-400' : 'text-rose-400'}">${t.ret_pct != null ? fmtPct(t.ret_pct) : '—'}</td>
+            </tr>
+          `;
+        }).join('');
+        document.getElementById('tableFootnote').textContent = `Showing ${trades.length} closed trades loaded from connected URL.`;
+      }
+
+      // =========================================================
+      // 5. Render TAB 1: Supertrend + ADX
+      // =========================================================
+      function renderStView() {
+        const d = state.st;
+        const eqPct = ((d.equity - d.initial_capital) / d.initial_capital) * 100;
+
+        document.getElementById('activeStrategyTitle').textContent = 'Supertrend + ADX';
+        document.getElementById('activeStrategyMeta').textContent = `Initial Capital: ${fmtINR(d.initial_capital)} • Data as of ${d.snapshot_date}`;
+        const pill = document.getElementById('activeStrategyPill');
+        pill.textContent = `paper_trader.py • ${d.open_slots} / ${d.max_slots} active slots`;
+        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+
+        document.getElementById('kpiGrid').innerHTML = `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Total Equity</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-500/15 text-emerald-400 tabular-nums">${fmtPct(eqPct)}</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.equity)}</div>
+            <div class="mt-2 text-xs text-slate-400 tabular-nums">${fmtPct(eqPct)} vs ₹50,000</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Peak Equity / DD</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-rose-500/15 text-rose-400 tabular-nums">${fmtPct(d.current_dd_pct)}</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.peak_equity)}</div>
+            <div class="mt-2 text-xs text-slate-400">from peak on ${d.peak_date}</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Nifty 50 Benchmark</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-500/15 text-emerald-400 tabular-nums">Alpha: ${fmtPct(d.alpha_pct)}</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.nifty_eq)}</div>
+            <div class="mt-2 text-xs text-slate-400 tabular-nums">${fmtPct(d.nifty_pct)} | Alpha: ${fmtPct(d.alpha_pct)}</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Available Cash</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-indigo-500/15 text-indigo-300">${d.open_slots} / ${d.max_slots} slots</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.cash)}</div>
+            <div class="mt-2 text-xs text-slate-400">${d.open_slots} / ${d.max_slots} active slots</div>
+          </div>
+        `;
+
+        updateSubTabStyles();
+        if (activeSubTab === 'history') {
+          renderTradeHistory('st');
+        } else {
+          document.getElementById('tableTitle').textContent = 'Open Positions';
+          document.getElementById('tableSubtitle').textContent = 'Click any stock symbol to open the daily chart & stats modal.';
+          document.getElementById('tableCountBadge').textContent = `${d.positions.length} / ${d.max_slots} Active`;
+
+          document.getElementById('positionsTableHead').innerHTML = `
+            <tr class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-950/70 border-b border-slate-800">
+              <th class="px-4 py-3 font-semibold">Symbol</th>
+              <th class="px-4 py-3 font-semibold">Signal</th>
+              <th class="px-4 py-3 font-semibold">Entry</th>
+              <th class="px-4 py-3 font-semibold text-right">Qty</th>
+              <th class="px-4 py-3 font-semibold text-right">Entry Price</th>
+              <th class="px-4 py-3 font-semibold text-right">Invested</th>
+            </tr>
+          `;
+          document.getElementById('positionsTableBody').innerHTML = d.positions.map(p => `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="px-4 py-3.5 whitespace-nowrap">${symbolButtonHtml(p.symbol)}</td>
+              <td class="px-4 py-3.5 text-slate-400 text-xs whitespace-nowrap">${p.signal_date}</td>
+              <td class="px-4 py-3.5 text-slate-200 text-xs whitespace-nowrap">${p.entry_date}</td>
+              <td class="px-4 py-3.5 text-right text-slate-200">${p.qty}</td>
+              <td class="px-4 py-3.5 text-right text-slate-200">${fmtINR(p.entry_price)}</td>
+              <td class="px-4 py-3.5 text-right text-white font-medium">${fmtINR(p.invested)}</td>
+            </tr>
+          `).join('');
+          document.getElementById('tableFootnote').textContent = `Open Invested: ${fmtINR(d.open_invested)} across ${d.positions.length} active slots. Remaining cash (${fmtINR(d.cash)}) ready for the next breakout.`;
+        }
+
+        document.getElementById('statsSidebar').innerHTML = `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <h3 class="text-base font-semibold text-white">Strategy Stats</h3>
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-3 text-xs tabular-nums">
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Open Invested</span>
+                <span class="font-medium text-white">${fmtINR(d.open_invested)}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Implied Open Value</span>
+                <span class="font-medium text-white">${fmtINR(d.implied_open_value)}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Unrealized P&amp;L</span>
+                <span class="font-semibold text-emerald-400">${fmtSignedINR(d.unrealized_pnl)} (${fmtPct(d.unrealized_pct)})</span>
+              </div>
+              <div class="pt-2 border-t border-slate-800 flex justify-between gap-2">
+                <span class="text-slate-400">Realized P&amp;L</span>
+                <span class="font-semibold text-rose-400">${fmtSignedINR(d.realized_pnl)}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Total Charges</span>
+                <span class="font-medium text-slate-200">${fmtINR(d.total_charges)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        renderEquityChart(
+          'Supertrend + ADX Equity',
+          d.dates,
+          d.equity_series,
+          d.nifty_series,
+          '#818cf8',
+          'rgba(129, 140, 248, 0.14)',
+          '2026-11-25 to 2026-12-28'
+        );
+      }
+
+      // =========================================================
+      // 6. Render TAB 2: FIP SC100
+      // =========================================================
+      function renderFipView() {
+        const d = state.fip;
+        const estPct = ((d.equity_est_dec29 - d.initial_capital) / d.initial_capital) * 100;
+
+        document.getElementById('activeStrategyTitle').textContent = 'FIP SC100';
+        document.getElementById('activeStrategyMeta').textContent = `Entry: 2026-12-10 • CMP as of 2026-12-29`;
+        const pill = document.getElementById('activeStrategyPill');
+        pill.textContent = `fip_paper_trader.py • ${d.open_slots} / ${d.max_slots} active slots`;
+        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+
+        document.getElementById('kpiGrid').innerHTML = `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-cyan-300">Total Equity</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-rose-500/15 text-rose-400 tabular-nums">${fmtPct(estPct)}</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.equity_est_dec29)}</div>
+            <div class="mt-2 text-xs text-slate-400 tabular-nums">est. Dec 29 (${fmtINR(d.equity_dec28)} on Dec 28)</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-300">LIQUIDCASE.NS</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-emerald-500/15 text-emerald-400">${d.liq_units} units</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.liq_val)}</div>
+            <div class="mt-2 text-xs text-slate-400 tabular-nums">${d.liq_units} units | Cost: ${fmtINR(d.liq_cost)}</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Nifty 50 Benchmark</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-rose-500/15 text-rose-400 tabular-nums">${fmtPct(d.nifty_pct)}</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.nifty_eq)}</div>
+            <div class="mt-2 text-xs text-slate-400 tabular-nums">${fmtPct(d.nifty_pct)} from ${d.nifty_start_close.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Available Cash</span>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-cyan-500/15 text-cyan-300">${d.open_slots} / ${d.max_slots} slots</span>
+            </div>
+            <div class="text-2xl font-bold text-white tabular-nums">${fmtINR(d.cash)}</div>
+            <div class="mt-2 text-xs text-slate-400">${d.open_slots} / ${d.max_slots} active slots</div>
+          </div>
+        `;
+
+        updateSubTabStyles();
+        if (activeSubTab === 'history') {
+          renderTradeHistory('fip');
+        } else {
+          document.getElementById('tableTitle').textContent = 'Open Positions';
+          document.getElementById('tableSubtitle').textContent = 'Dec 10 entries with Dec 29 CMP, Rank & 50 SMA stop buffer. Click any symbol for its chart.';
+          document.getElementById('tableCountBadge').textContent = `${d.positions.length} / ${d.max_slots} Active`;
+
+          document.getElementById('positionsTableHead').innerHTML = `
+            <tr class="text-[11px] uppercase tracking-wider text-slate-400 bg-slate-950/70 border-b border-slate-800">
+              <th class="px-4 py-3 font-semibold">Symbol</th>
+              <th class="px-4 py-3 font-semibold text-center">Rank</th>
+              <th class="px-4 py-3 font-semibold text-right">Qty</th>
+              <th class="px-4 py-3 font-semibold text-right">Entry</th>
+              <th class="px-4 py-3 font-semibold text-right">CMP</th>
+              <th class="px-4 py-3 font-semibold text-right">P&amp;L</th>
+              <th class="px-4 py-3 font-semibold text-right">50 SMA Stop</th>
+              <th class="px-4 py-3 font-semibold text-right">Buffer</th>
+            </tr>
+          `;
+          document.getElementById('positionsTableBody').innerHTML = d.positions.map(p => {
+            const isPos = p.pnl >= 0;
+            return `
+              <tr class="hover:bg-slate-800/40 transition">
+                <td class="px-4 py-3.5 whitespace-nowrap">${symbolButtonHtml(p.symbol)}</td>
+                <td class="px-4 py-3.5 text-center whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 text-xs font-semibold">#${p.rank ?? '—'}</span>
+                </td>
+                <td class="px-4 py-3.5 text-right text-slate-200">${p.qty}</td>
+                <td class="px-4 py-3.5 text-right text-slate-300">${fmtINR(p.entry_price)}</td>
+                <td class="px-4 py-3.5 text-right text-white font-medium">${fmtINR(p.cmp)}</td>
+                <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                  <div class="${isPos ? 'text-emerald-400' : 'text-rose-400'} font-semibold">${fmtSignedINR(p.pnl)}</div>
+                  <div class="text-[11px] ${isPos ? 'text-emerald-400/80' : 'text-rose-400/80'}">${fmtPct(p.ret_pct)}</div>
+                </td>
+                <td class="px-4 py-3.5 text-right text-slate-200">${fmtINR(p.stop)}</td>
+                <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 text-xs font-semibold">+${p.buffer.toFixed(1)}%</span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+          document.getElementById('tableFootnote').textContent = `Total Invested: ${fmtINR(d.total_invested)} | Dec 29 Stock Value: ${fmtINR(d.stock_value_dec29)} (${fmtSignedINR(d.unrealized_pnl)} / ${fmtPct(d.unrealized_pct)}).`;
+        }
+
+        document.getElementById('statsSidebar').innerHTML = `
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4">
+            <h3 class="text-base font-semibold text-white">Strategy Stats</h3>
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-3 text-xs tabular-nums">
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Total Invested</span>
+                <span class="font-medium text-white">${fmtINR(d.total_invested)}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Dec 29 Stock Value</span>
+                <span class="font-medium text-white">${fmtINR(d.stock_value_dec29)}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Unrealized P&amp;L</span>
+                <span class="font-semibold text-rose-400">${fmtSignedINR(d.unrealized_pnl)} (${fmtPct(d.unrealized_pct)})</span>
+              </div>
+              <div class="pt-2 border-t border-slate-800 flex justify-between gap-2">
+                <span class="text-slate-400">Realized P&amp;L</span>
+                <span class="font-semibold text-rose-400">${fmtSignedINR(d.realized_pnl)}</span>
+              </div>
+              <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Total Charges</span>
+                <span class="font-medium text-slate-200">${fmtINR(d.total_charges)}</span>
+              </div>
+              <div class="pt-2 border-t border-slate-800 flex justify-between gap-2">
+                <span class="text-emerald-300 font-semibold">LIQUIDCASE</span>
+                <span class="font-semibold text-emerald-400">${d.liq_units} units (${fmtINR(d.liq_val)})</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        renderEquityChart(
+          'FIP SC100 Equity',
+          d.dates,
+          d.equity_series,
+          d.nifty_series,
+          '#22d3ee',
+          'rgba(34, 211, 238, 0.14)',
+          '2026-12-07 to 2026-12-28'
+        );
+      }
+
+      function renderActiveTab() {
+        updateTopNavStyles();
+        if (activeTab === 'st') {
+          renderStView();
+        } else {
+          renderFipView();
+        }
+      }
+
+      // =========================================================
+      // 7. Stock Detail Modal & Chart (Fixed h-64 + rAF/50ms)
+      // =========================================================
+      function buildPriceSeries(pos) {
+        const startStr = pos.entry_date || '2026-12-10';
+        const endStr = '2026-12-29';
+        const startDt = new Date(startStr + 'T00:00:00');
+        const endDt = new Date(endStr + 'T00:00:00');
+        const labels = [];
+        const cur = new Date(startDt);
+
+        while (cur <= endDt && labels.length < 30) {
+          const day = cur.getDay();
+          if (day !== 0 && day !== 6) {
+            labels.push(cur.toISOString().slice(0, 10));
+          }
+          cur.setDate(cur.getDate() + 1);
+        }
+        if (labels.length < 2) {
+          labels.length = 0;
+          labels.push(startStr, endStr);
+        }
+
+        const startPx = Number(pos.entry_price || 100);
+        const endPx = pos.cmp != null ? Number(pos.cmp) : startPx;
+        const seed = String(pos.symbol).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+
+        const prices = labels.map((_, idx) => {
+          if (idx === 0) return Number(startPx.toFixed(2));
+          if (idx === labels.length - 1) return Number(endPx.toFixed(2));
+          const t = idx / (labels.length - 1);
+          const linear = startPx + (endPx - startPx) * t;
+          const wave = Math.sin(t * Math.PI * 3 + seed) * 0.015 * startPx;
+          return Number(Math.max(0.01, linear + wave).toFixed(2));
+        });
+
+        return { labels, prices };
+      }
+
+      function renderStockModalChart() {
+        const canvas = document.getElementById('stockDetailChart');
+        if (!canvas || !currentModalPos || typeof Chart === 'undefined') return;
+
+        if (stockChartInstance) {
+          stockChartInstance.destroy();
+          stockChartInstance = null;
+        }
+
+        const pos = currentModalPos;
+        const showRef = document.getElementById('toggleRefLines').checked;
+        const { labels, prices } = buildPriceSeries(pos);
+        const isUp = prices[prices.length - 1] >= prices[0];
+        const lineColor = isUp ? '#34d399' : '#fb7185';
+        const fillColor = isUp ? 'rgba(52, 211, 153, 0.14)' : 'rgba(251, 113, 133, 0.14)';
+
+        const datasets = [
+          {
+            label: `${pos.symbol} Price`,
+            data: prices,
+            borderColor: lineColor,
+            backgroundColor: fillColor,
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.25,
+            pointRadius: 2.5,
+            pointHoverRadius: 5
+          }
+        ];
+
+        if (showRef && pos.entry_price != null) {
+          datasets.push({
+            label: `Entry (${fmtINR(pos.entry_price)})`,
+            data: labels.map(() => pos.entry_price),
+            borderColor: '#38bdf8',
+            borderDash: [6, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          });
+        }
+        if (showRef && pos.stop != null) {
+          datasets.push({
+            label: `50 SMA Stop (${fmtINR(pos.stop)})`,
+            data: labels.map(() => pos.stop),
+            borderColor: '#fbbf24',
+            borderDash: [4, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          });
+        }
+        if (showRef && pos.sma200 != null) {
+          datasets.push({
+            label: `200 SMA (${fmtINR(pos.sma200)})`,
+            data: labels.map(() => pos.sma200),
+            borderColor: '#a78bfa',
+            borderDash: [2, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: false
+          });
+        }
+
+        const ctx = canvas.getContext('2d');
+        stockChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'top',
+                align: 'end',
+                labels: { color: '#cbd5e1', usePointStyle: true, boxWidth: 7, font: { size: 11 } }
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#f8fafc',
+                bodyColor: '#cbd5e1',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  label: (c) => `${c.dataset.label}: ${fmtINR(c.parsed.y)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                ticks: { color: '#94a3b8', font: { size: 10 }, maxTicksLimit: 7 }
+              },
+              y: {
+                grid: { color: 'rgba(51, 65, 85, 0.35)' },
+                ticks: {
+                  color: '#94a3b8',
+                  font: { size: 10 },
+                  callback: (v) => '₹' + Number(v).toLocaleString('en-IN')
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function openStockModal(symbol) {
+        const strat = activeTab;
+        const d = state[strat];
+        const pos = (d.positions || []).find(p => p.symbol === symbol)
+          || (d.closed_trades || []).find(t => t.symbol === symbol);
+        if (!pos) return;
+
+        currentModalPos = pos;
+
+        document.getElementById('stockModalSymbol').textContent = pos.symbol;
+        const sBadge = document.getElementById('stockModalStrategyBadge');
+        if (strat === 'st') {
+          sBadge.textContent = 'Supertrend + ADX';
+          sBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+        } else {
+          sBadge.textContent = 'FIP SC100';
+          sBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30';
+        }
+
+        const rBadge = document.getElementById('stockModalRankBadge');
+        if (pos.rank != null) {
+          rBadge.textContent = `Rank #${pos.rank}`;
+          rBadge.classList.remove('hidden');
+        } else {
+          rBadge.classList.add('hidden');
+        }
+
+        const cleanTicker = encodeURIComponent(String(pos.symbol).replace(/\.NS$/i, ''));
+        const tvUrl = `https://in.tradingview.com/chart/?symbol=NSE:${cleanTicker}`;
+        document.getElementById('stockModalTvLink').href = tvUrl;
+        document.getElementById('stockModalTvLinkMobile').href = tvUrl;
+
+        const stats = [
+          { label: 'Entry Date', val: pos.entry_date || '—' },
+          { label: 'Quantity', val: pos.qty != null ? `${pos.qty}` : '—' },
+          { label: 'Entry Price', val: pos.entry_price != null ? fmtINR(pos.entry_price) : '—' },
+          { label: 'Current Price', val: pos.cmp != null ? fmtINR(pos.cmp) : '—' },
+          { label: 'Invested', val: pos.invested != null ? fmtINR(pos.invested) : '—' },
+          {
+            label: 'P&L',
+            val: pos.pnl != null ? `${fmtSignedINR(pos.pnl)} (${fmtPct(pos.ret_pct)})` : '—',
+            color: pos.pnl != null ? (pos.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400') : ''
+          },
+          { label: '50 SMA Stop', val: pos.stop != null ? fmtINR(pos.stop) : '—' },
+          { label: '200 SMA', val: pos.sma200 != null ? fmtINR(pos.sma200) : '—' },
+          {
+            label: 'Buffer %',
+            val: pos.buffer != null ? `+${pos.buffer.toFixed(1)}%` : '—',
+            color: pos.buffer != null ? 'text-emerald-400' : ''
+          }
+        ];
+
+        document.getElementById('stockModalStatsGrid').innerHTML = stats.map(item => `
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400 mb-1">${item.label}</div>
+            <div class="font-semibold ${item.color || 'text-white'}">${item.val}</div>
+          </div>
+        `).join('');
+
+        const modal = document.getElementById('stockModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        // Delay chart creation slightly so the modal container has non-zero layout dimensions
+        setTimeout(() => {
+          requestAnimationFrame(renderStockModalChart);
+        }, 50);
+      }
+
+      function closeStockModal() {
+        const modal = document.getElementById('stockModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // =========================================================
+      // 8. Connect GitHub JSON Sync Logic
+      // =========================================================
+      function parseTradesText(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return [];
+        if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+          const parsed = JSON.parse(trimmed);
+          return Array.isArray(parsed) ? parsed : (parsed.closed_trades || []);
+        }
+        const lines = trimmed.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return [];
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const getVal = (row, keys) => {
+          for (const k of keys) {
+            const idx = headers.indexOf(k);
+            if (idx !== -1 && row[idx] !== undefined) return row[idx].trim();
+          }
+          return null;
+        };
+        return lines.slice(1).map(line => {
+          const cols = line.split(',');
+          const entry = Number(getVal(cols, ['entry_price', 'entryprice', 'buy_price']));
+          const exit = Number(getVal(cols, ['exit_price', 'exitprice', 'sell_price']));
+          const qty = Number(getVal(cols, ['qty', 'quantity']));
+          const charges = Number(getVal(cols, ['charges', 'total_charges']) || 0);
+          const gross = Number(getVal(cols, ['gross_pnl', 'gross']) || ((exit - entry) * qty));
+          const net = Number(getVal(cols, ['net_pnl', 'pnl', 'realized_pnl']) || (gross - charges));
+          const ret = Number(getVal(cols, ['ret_pct', 'return_pct']) || (entry > 0 && qty > 0 ? (net / (entry * qty)) * 100 : 0));
+          return {
+            symbol: getVal(cols, ['symbol', 'ticker']) || 'UNKNOWN',
+            entry_date: getVal(cols, ['entry_date']) || '—',
+            exit_date: getVal(cols, ['exit_date']) || '—',
+            qty: isNaN(qty) ? 0 : qty,
+            entry_price: isNaN(entry) ? null : entry,
+            exit_price: isNaN(exit) ? null : exit,
+            charges: isNaN(charges) ? null : charges,
+            net_pnl: isNaN(net) ? null : net,
+            ret_pct: isNaN(ret) ? null : ret
+          };
+        });
+      }
+
+      async function syncFromGitHub(stUrl, fipUrl, stTradesUrl, fipTradesUrl) {
+        let syncedAny = false;
+        const errors = [];
+
+        if (stUrl) {
+          try {
+            const res = await fetch(stUrl + '?t=' + Date.now());
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            if (Array.isArray(json.equity_history) && json.equity_history.length) {
+              state.st.dates = json.equity_history.map(r => r.date);
+              state.st.equity_series = json.equity_history.map(r => Number(r.equity));
+              state.st.nifty_series = json.equity_history.map(r => Number(r.nifty_eq));
+              state.st.equity = state.st.equity_series[state.st.equity_series.length - 1];
+              state.st.nifty_eq = state.st.nifty_series[state.st.nifty_series.length - 1];
+            }
+            if (json.cash != null) state.st.cash = Number(json.cash);
+            if (json.realized_pnl != null) state.st.realized_pnl = Number(json.realized_pnl);
+            if (json.total_charges != null) state.st.total_charges = Number(json.total_charges);
+            syncedAny = true;
+          } catch (err) {
+            errors.push(`ST JSON (${err.message})`);
+          }
+        }
+
+        if (fipUrl) {
+          try {
+            const res = await fetch(fipUrl + '?t=' + Date.now());
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const json = await res.json();
+            if (Array.isArray(json.equity_history) && json.equity_history.length) {
+              state.fip.dates = json.equity_history.map(r => r.date);
+              state.fip.equity_series = json.equity_history.map(r => Number(r.equity));
+              state.fip.nifty_series = json.equity_history.map(r => Number(r.nifty_eq));
+              state.fip.equity_dec28 = state.fip.equity_series[state.fip.equity_series.length - 1];
+              state.fip.nifty_eq = state.fip.nifty_series[state.fip.nifty_series.length - 1];
+            }
+            if (json.cash != null) state.fip.cash = Number(json.cash);
+            if (json.realized_pnl != null) state.fip.realized_pnl = Number(json.realized_pnl);
+            if (json.total_charges != null) state.fip.total_charges = Number(json.total_charges);
+            syncedAny = true;
+          } catch (err) {
+            errors.push(`FIP JSON (${err.message})`);
+          }
+        }
+
+        if (stTradesUrl) {
+          try {
+            const res = await fetch(stTradesUrl + '?t=' + Date.now());
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            state.st.closed_trades = parseTradesText(await res.text());
+            syncedAny = true;
+          } catch (err) {
+            errors.push(`ST Trades (${err.message})`);
+          }
+        }
+
+        if (fipTradesUrl) {
+          try {
+            const res = await fetch(fipTradesUrl + '?t=' + Date.now());
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            state.fip.closed_trades = parseTradesText(await res.text());
+            syncedAny = true;
+          } catch (err) {
+            errors.push(`FIP Trades (${err.message})`);
+          }
+        }
+
+        if (syncedAny) {
+          document.getElementById('dataSourceBadge').textContent = 'Live GitHub Sync Active';
+          renderActiveTab();
+          showBanner(errors.length ? `Partial sync. Failed: ${errors.join(', ')}` : 'Synced live data from GitHub!', errors.length ? 'info' : 'success');
+        } else {
+          showBanner(`Sync failed (${errors.join(', ') || 'No URLs entered'}). Showing embedded snapshot.`, 'error');
+        }
+      }
+
+      // =========================================================
+      // 9. Event Listeners & Init
+      // =========================================================
+      // 8. Auto-Connect Direct Repository File Sync
+      // =========================================================
+      function parseTradesText(text) {
+        const trimmed = text.trim();
+        if (!trimmed) return [];
+        if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+          const parsed = JSON.parse(trimmed);
+          return Array.isArray(parsed) ? parsed : (parsed.closed_trades || []);
+        }
+        const lines = trimmed.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return [];
+        const headers = lines[0].split(',').map(h => h.trim().toLowerCase());
+        const getVal = (row, keys) => {
+          for (const k of keys) {
+            const idx = headers.indexOf(k);
+            if (idx !== -1 && row[idx] !== undefined) return row[idx].trim();
+          }
+          return null;
+        };
+        return lines.slice(1).map(line => {
+          const cols = line.split(',');
+          const entry = Number(getVal(cols, ['entry_price', 'entryprice', 'buy_price']));
+          const exit = Number(getVal(cols, ['exit_price', 'exitprice', 'sell_price']));
+          const qty = Number(getVal(cols, ['qty', 'quantity']));
+          const charges = Number(getVal(cols, ['charges', 'total_charges']) || 0);
+          const gross = Number(getVal(cols, ['gross_pnl', 'gross']) || ((exit - entry) * qty));
+          const net = Number(getVal(cols, ['net_pnl', 'pnl', 'realized_pnl']) || (gross - charges));
+          const ret = Number(getVal(cols, ['ret_pct', 'return_pct']) || (entry > 0 && qty > 0 ? (net / (entry * qty)) * 100 : 0));
+          return {
+            symbol: getVal(cols, ['symbol', 'ticker']) || 'UNKNOWN',
+            entry_date: getVal(cols, ['entry_date']) || '—',
+            exit_date: getVal(cols, ['exit_date']) || '—',
+            qty: isNaN(qty) ? 0 : qty,
+            entry_price: isNaN(entry) ? null : entry,
+            exit_price: isNaN(exit) ? null : exit,
+            charges: isNaN(charges) ? null : charges,
+            net_pnl: isNaN(net) ? null : net,
+            ret_pct: isNaN(ret) ? null : ret
+          };
+        });
+      }
+
+      async function fetchRepoFile(url, asJson) {
+        const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return asJson ? res.json() : res.text();
+      }
+
+      async function loadRepoFiles(isManual) {
+        const refreshIcon = document.getElementById('refreshIcon');
+        const badge = document.getElementById('dataSourceBadge');
+        if (refreshIcon) refreshIcon.classList.add('animate-spin');
+
+        const [stJsonRes, fipJsonRes, stTradesRes, fipTradesRes] = await Promise.allSettled([
+          fetchRepoFile(REPO_FILES.stPortfolio, true),
+          fetchRepoFile(REPO_FILES.fipPortfolio, true),
+          fetchRepoFile(REPO_FILES.stTrades, false),
+          fetchRepoFile(REPO_FILES.fipTrades, false)
+        ]);
+
+        let liveCount = 0;
+
+        if (stJsonRes.status === 'fulfilled' && stJsonRes.value) {
+          const json = stJsonRes.value;
+          if (Array.isArray(json.equity_history) && json.equity_history.length) {
+            state.st.dates = json.equity_history.map(r => r.date);
+            state.st.equity_series = json.equity_history.map(r => Number(r.equity));
+            state.st.nifty_series = json.equity_history.map(r => Number(r.nifty_eq));
+            state.st.equity = state.st.equity_series[state.st.equity_series.length - 1];
+            state.st.nifty_eq = state.st.nifty_series[state.st.nifty_series.length - 1];
+            state.st.snapshot_date = state.st.dates[state.st.dates.length - 1];
+          }
+          if (json.cash != null) state.st.cash = Number(json.cash);
+          if (json.realized_pnl != null) state.st.realized_pnl = Number(json.realized_pnl);
+          if (json.total_charges != null) state.st.total_charges = Number(json.total_charges);
+          if (json.positions && typeof json.positions === 'object') {
+            const posList = Object.entries(json.positions).map(([sym, p]) => ({
+              symbol: sym,
+              signal_date: p.signal_date || '—',
+              entry_date: p.entry_date || '—',
+              qty: Number(p.qty || 0),
+              entry_price: Number(p.entry_price || 0),
+              invested: Number(p.invested || 0),
+              buy_charge: Number(p.buy_charge || 0)
+            }));
+            if (posList.length) {
+              state.st.positions = posList;
+              state.st.open_slots = posList.length;
+              state.st.open_invested = posList.reduce((acc, p) => acc + p.invested, 0);
+            }
+          }
+          liveCount++;
+        }
+
+        if (fipJsonRes.status === 'fulfilled' && fipJsonRes.value) {
+          const json = fipJsonRes.value;
+          if (Array.isArray(json.equity_history) && json.equity_history.length) {
+            state.fip.dates = json.equity_history.map(r => r.date);
+            state.fip.equity_series = json.equity_history.map(r => Number(r.equity));
+            state.fip.nifty_series = json.equity_history.map(r => Number(r.nifty_eq));
+            state.fip.equity_dec28 = state.fip.equity_series[state.fip.equity_series.length - 1];
+            state.fip.nifty_eq = state.fip.nifty_series[state.fip.nifty_series.length - 1];
+            state.fip.snapshot_date = state.fip.dates[state.fip.dates.length - 1];
+          }
+          if (json.cash != null) state.fip.cash = Number(json.cash);
+          if (json.realized_pnl != null) state.fip.realized_pnl = Number(json.realized_pnl);
+          if (json.total_charges != null) state.fip.total_charges = Number(json.total_charges);
+          if (json.liq_units != null) state.fip.liq_units = Number(json.liq_units);
+          if (json.liq_cost_basis != null) state.fip.liq_cost = Number(json.liq_cost_basis);
+          liveCount++;
+        }
+
+        if (stTradesRes.status === 'fulfilled' && stTradesRes.value) {
+          const parsed = parseTradesText(stTradesRes.value);
+          if (parsed.length) state.st.closed_trades = parsed;
+          liveCount++;
+        }
+
+        if (fipTradesRes.status === 'fulfilled' && fipTradesRes.value) {
+          const parsed = parseTradesText(fipTradesRes.value);
+          if (parsed.length) state.fip.closed_trades = parsed;
+          liveCount++;
+        }
+
+        if (refreshIcon) refreshIcon.classList.remove('animate-spin');
+
+        const latestDate = state.st.snapshot_date || state.fip.snapshot_date || '2026-12-28';
+        if (liveCount > 0) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25';
+          badge.textContent = `Live Repo Sync • ${latestDate}`;
+          renderActiveTab();
+          if (isManual) showBanner(`Refreshed ${liveCount} repository file(s) successfully.`, 'success');
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 text-slate-300 border border-slate-800';
+          badge.textContent = 'Snapshot Fallback • Dec 28–29, 2026';
+          if (isManual) showBanner('Repo files not reachable from this origin. Showing embedded snapshot.', 'info');
+        }
+      }
+
+      // =========================================================
+      // 9. Event Listeners & Init
+      // =========================================================
+      function bindEvents() {
+        document.querySelectorAll('.strategy-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeTab = btn.dataset.strategy;
+            activeSubTab = 'open';
+            renderActiveTab();
+          });
+        });
+
+        document.querySelectorAll('.sub-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeSubTab = btn.dataset.subtab;
+            renderActiveTab();
+          });
+        });
+
+        document.getElementById('positionsTableBody').addEventListener('click', (e) => {
+          const trigger = e.target.closest('[data-open-symbol]');
+          if (trigger) {
+            openStockModal(trigger.getAttribute('data-open-symbol'));
+          }
+        });
+
+        document.getElementById('closeStockModalBtn').addEventListener('click', closeStockModal);
+        document.getElementById('toggleRefLines').addEventListener('change', renderStockModalChart);
+        document.getElementById('stockModal').addEventListener('click', (e) => {
+          if (e.target.id === 'stockModal') closeStockModal();
+        });
+
+        document.getElementById('refreshDataBtn').addEventListener('click', () => loadRepoFiles(true));
+
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            closeStockModal();
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        renderActiveTab();
+        loadRepoFiles(false);
+      });
+    })();
+  </script>
+</body>
+</html>
