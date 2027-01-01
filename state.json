@@ -3,8 +3,8 @@
   "cash": 19389.32767341101,
   "realized_pnl": -1059.4606585000004,
   "total_charges": 83.48065849999999,
-  "last_open_exec_date": "2026-12-31",
-  "last_processed_date": "2026-12-31",
+  "last_open_exec_date": "2027-01-01",
+  "last_processed_date": "2027-01-01",
   "nifty_start_close": 25841.05078125,
   "positions": {
     "PWL.NS": {
@@ -33,7 +33,15 @@
     }
   },
   "pending_sells": [],
-  "pending_buys": [],
+  "pending_buys": [
+    {
+      "symbol": "AFFLE.NS",
+      "signal_date": "2027-01-01",
+      "prev_close": 1681.1,
+      "st_stop": 1397.31,
+      "adx_slope": 1.1517
+    }
+  ],
   "equity_history": [
     {
       "date": "2026-11-25",
@@ -202,8 +210,15 @@
       "cash": 19389.33,
       "nifty_eq": 48524.83,
       "open_slots": 3
+    },
+    {
+      "date": "2027-01-01",
+      "equity": 51222.98,
+      "cash": 19389.33,
+      "nifty_eq": 48905.71,
+      "open_slots": 3
     }
   ],
-  "last_eod_scan_date": "2026-12-31",
-  "last_nifty_close": 25078.650390625
+  "last_eod_scan_date": "2027-01-01",
+  "last_nifty_close": 25275.5
 }

@@ -1,13 +1,13 @@
 {
   "initial_capital": 50000.0,
-  "cash": 77.0736154894048,
-  "liq_units": 73,
-  "liq_cost_basis": 8586.199993591308,
-  "realized_pnl": -3817.582237127075,
-  "total_charges": 116.06075275523072,
-  "last_open_exec_date": "2026-12-31",
-  "last_eod_scan_date": "2026-12-31",
-  "last_processed_date": "2026-12-31",
+  "cash": 118.95473898940418,
+  "liq_units": 17,
+  "liq_cost_basis": 1999.5260259048255,
+  "realized_pnl": -3823.1920128135575,
+  "total_charges": 131.79656075523073,
+  "last_open_exec_date": "2027-01-01",
+  "last_eod_scan_date": "2027-01-01",
+  "last_processed_date": "2027-01-01",
   "last_rebalance_month": "2027-01",
   "nifty_start_close": 25972.30078125,
   "positions": {
@@ -18,8 +18,8 @@
       "qty": 4,
       "invested": 9800.0,
       "buy_charge": 10.93,
-      "sma50_stop": 2098.74,
-      "sma200": 2048.98
+      "sma50_stop": 2104.22,
+      "sma200": 2053.47
     },
     "WELCORP.NS": {
       "signal_date": "2026-12-09",
@@ -28,8 +28,8 @@
       "qty": 4,
       "invested": 9424.0,
       "buy_charge": 10.51,
-      "sma50_stop": 2036.41,
-      "sma200": 1833.42
+      "sma50_stop": 2031.62,
+      "sma200": 1840.97
     },
     "JYOTICNC.NS": {
       "signal_date": "2026-12-09",
@@ -38,8 +38,8 @@
       "qty": 8,
       "invested": 9554.4,
       "buy_charge": 10.65,
-      "sma50_stop": 947.29,
-      "sma200": 885.69
+      "sma50_stop": 951.39,
+      "sma200": 887.83
     },
     "ACUTAAS.NS": {
       "signal_date": "2026-12-09",
@@ -48,112 +48,22 @@
       "qty": 2,
       "invested": 8695.6,
       "buy_charge": 9.7,
-      "sma50_stop": 3535.89,
-      "sma200": 3265.74
+      "sma50_stop": 3554.52,
+      "sma200": 3276.16
+    },
+    "SAILIFE.NS": {
+      "signal_date": "2026-12-31",
+      "entry_date": "2027-01-01",
+      "entry_price": 2177.3,
+      "qty": 3,
+      "invested": 6531.9,
+      "buy_charge": 7.28,
+      "sma50_stop": 1635.36,
+      "sma200": 1411.25
     }
   },
   "pending_sells": [],
-  "pending_buys": [
-    {
-      "symbol": "SAILIFE.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 2186.3,
-      "atr_stop": 1943.91,
-      "sma50_stop": 1622.68,
-      "sma200": 1405.72,
-      "score": 0.204
-    },
-    {
-      "symbol": "PPLPHARMA.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 270.42,
-      "atr_stop": 244.37,
-      "sma50_stop": 214.77,
-      "sma200": 195.84,
-      "score": 0.1449
-    },
-    {
-      "symbol": "GLAND.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 3377.0,
-      "atr_stop": 3107.82,
-      "sma50_stop": 2873.88,
-      "sma200": 2592.41,
-      "score": 0.1295
-    },
-    {
-      "symbol": "URBANCO.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 204.36,
-      "atr_stop": 178.09,
-      "sma50_stop": 153.76,
-      "sma200": 148.46,
-      "score": 0.1129
-    },
-    {
-      "symbol": "GESHIP.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 1510.6,
-      "atr_stop": 1330.02,
-      "sma50_stop": 1372.62,
-      "sma200": 1470.11,
-      "score": 0.1109
-    },
-    {
-      "symbol": "RBLBANK.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 408.4,
-      "atr_stop": 374.56,
-      "sma50_stop": 342.74,
-      "sma200": 367.68,
-      "score": 0.0409
-    },
-    {
-      "symbol": "FORCEMOT.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 27200.0,
-      "atr_stop": 24676.68,
-      "sma50_stop": 18914.47,
-      "sma200": 19519.12,
-      "score": 0.0304
-    },
-    {
-      "symbol": "LALPATHLAB.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 1980.2,
-      "atr_stop": 1824.59,
-      "sma50_stop": 1732.07,
-      "sma200": 1756.81,
-      "score": 0.0261
-    },
-    {
-      "symbol": "CEMPRO.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 1355.6,
-      "atr_stop": 1182.68,
-      "sma50_stop": 1149.08,
-      "sma200": 1140.87,
-      "score": 0.0222
-    },
-    {
-      "symbol": "REDINGTON.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 316.15,
-      "atr_stop": 278.01,
-      "sma50_stop": 291.7,
-      "sma200": 299.29,
-      "score": 0.0071
-    },
-    {
-      "symbol": "PNBHOUSING.NS",
-      "signal_date": "2026-12-31",
-      "prev_close": 1109.9,
-      "atr_stop": 1013.99,
-      "sma50_stop": 987.91,
-      "sma200": 1062.13,
-      "score": 0.0068
-    }
-  ],
+  "pending_buys": [],
   "equity_history": [
     {
       "date": "2026-12-07",
@@ -298,7 +208,15 @@
       "liq_val": 8594.29,
       "nifty_eq": 48279.61,
       "open_slots": 4
+    },
+    {
+      "date": "2027-01-01",
+      "equity": 45946.98,
+      "cash": 118.95,
+      "liq_val": 2002.43,
+      "nifty_eq": 48658.57,
+      "open_slots": 5
     }
   ],
-  "last_nifty_close": 25078.650390625
+  "last_nifty_close": 25275.5
 }
