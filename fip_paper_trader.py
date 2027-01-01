@@ -642,6 +642,10 @@ def run():
 
         holdings_val += cur_val
         total_invested += pos["invested"]
+        pos["cmp"] = round(cmp_price, 2)
+        pos["pnl"] = round(unr_pnl, 2)
+        pos["pnl_pct"] = round(unr_pct, 2)
+        pos["buffer_pct"] = round(((cmp_price - sma50_stop) / cmp_price) * 100.0, 2) if (sma50_stop > 0 and cmp_price > 0) else 0.0
 
         pos_rows.append({
             "symbol": sym.replace(".NS", ""),
