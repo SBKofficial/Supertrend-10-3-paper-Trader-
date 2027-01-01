@@ -1360,7 +1360,7 @@
       // =========================================================
       // 11. Live Cache-Busted Repo Sync (Promise.allSettled)
       // =========================================================
-      async function fetchLiveFile(url, asJson) {
+      async function fetchRepoFile(url, asJson) {
         const res = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return asJson ? res.json() : res.text();
