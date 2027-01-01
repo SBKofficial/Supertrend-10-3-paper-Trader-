@@ -1,9 +1,6 @@
 name: Daily Smallcap100 Paper Trader
 
 on:
-  schedule:
-    - cron: "30 11 * * 1-5"   # 5:00 PM IST (11:30 UTC)
-    - cron: "42 15 * * 1-5"   # 9:12 PM IST backup (15:42 UTC)
   workflow_dispatch:
 
 permissions:
