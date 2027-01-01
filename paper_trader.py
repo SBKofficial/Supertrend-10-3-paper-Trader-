@@ -556,6 +556,18 @@ def run():
         unr_pnl = cur_val - pos["invested"]
         unr_pct = (unr_pnl / pos["invested"]) * 100.0
 
+        # ---> ADD THIS FOR SUPERTREND STOP LOSS & DASHBOARD <---
+        if sym in stock_dfs and "ST_Line" in stock_dfs[sym].columns and not np.isnan(stock_dfs[sym].iloc[-1]["ST_Line"]):
+            st_stop_val = float(stock_dfs[sym].iloc[-1]["ST_Line"])
+        else:
+            st_stop_val = float(pos.get("stop_loss", 0.0))
+
+        pos["cmp"] = round(cmp_price, 2)
+        pos["pnl"] = round(unr_pnl, 2)
+        pos["pnl_pct"] = round(unr_pct, 2)
+        pos["stop_loss"] = round(st_stop_val, 2)
+        pos["buffer_pct"] = round(((cmp_price - st_stop_val) / cmp_price) * 100.0, 2) if (st_stop_val > 0 and cmp_price > 0) else 0.0
+
         holdings_val += cur_val
         total_invested += pos["invested"]
 
